@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.12 2003/07/26 03:18:07 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.13 2003/07/28 23:30:03 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -274,24 +274,19 @@ int parse_auth_option_buffer (options, buffer, length, universe)
 	}
 	memcpy (bp -> data, buffer, length);
 	
-	for (offset = 0; buffer [offset] != DHO_END && offset < length; ) {
+	/*for (offset = 0; buffer [offset] != DHO_END && offset < length; ) {
 		code = buffer [offset];
-		/* Pad options don't have a length - just skip them. */
 		if (code == DHO_PAD) {
 			++offset;
 			continue;
 		}
 
-		/* Don't look for length if the buffer isn't that big. */
 		if (offset + 5 > length) {
 			len = 65536;
 			goto bogus;
 		}
 
-		/* All :other fields (except end, see above) have a
-		   one-byte length. */
 		memcpy(&len,buffer + offset + 1,4);
-		/* If the length is outrageous, the options are bad. */
 		if (offset + len + 5 > length) {
 		      bogus:
 			log_error ("parse_option_buffer: option %s (%d) %s.",
@@ -299,13 +294,29 @@ int parse_auth_option_buffer (options, buffer, length, universe)
 				   "larger than buffer");
 			buffer_dereference (&bp, MDL);
 			return 0;
-		}
+		}*/
 
-		save_option_buffer (universe, options, bp,
-		    &bp -> data [offset + 5], len,
-		    universe -> options [code], 1);
-		offset += len + 5;
-	}
+	save_option_buffer (universe, options, bp,
+	    &bp -> data [0], 1,
+	    universe -> options [1], 1);
+
+	save_option_buffer (universe, options, bp,
+	    &bp -> data [1], 1,
+	    universe -> options [2], 1);
+
+	save_option_buffer (universe, options, bp,
+	    &bp -> data [2], 1,
+	    universe -> options [3], 1);
+
+	save_option_buffer (universe, options, bp,
+	    &bp -> data [3], 8,
+	    universe -> options [4], 1);
+
+	save_option_buffer (universe, options, bp,
+	    &bp -> data [11], length - 11,
+	    universe -> options [5], 1);
+
+	//}
 	buffer_dereference (&bp, MDL);
 	return 1;
 }
@@ -1777,6 +1788,48 @@ int store_option (result, universe, packet, lease, client_state,
 	return 0;
 }
 	
+int store_auth_option (result, universe, packet, lease, client_state,
+		  in_options, cfg_options, scope, oc)
+	struct data_string *result;
+	struct universe *universe;
+	struct packet *packet;
+	struct lease *lease;
+	struct client_state *client_state;
+	struct option_state *in_options;
+	struct option_state *cfg_options;
+	struct binding_scope **scope;
+	struct option_cache *oc;
+{
+	struct data_string d1, d2;
+	
+	memset (&d1, 0, sizeof d1);
+	memset (&d2, 0, sizeof d2);
+	if (evaluate_option_cache (&d2, packet, lease, client_state,
+				   in_options, cfg_options, scope, oc, MDL)) {
+		if (!buffer_allocate (&d1.buffer,
+				      (result -> len +
+				       universe -> length_size +
+				       universe -> tag_size + d2.len), MDL)) {
+			data_string_forget (result, MDL);
+			data_string_forget (&d2, MDL);
+			return 0;
+		}
+		d1.data = &d1.buffer -> data [0];
+		if (result -> len)
+			memcpy (d1.buffer -> data,
+				result -> data, result -> len);
+		d1.len = result -> len;
+		memcpy (&d1.buffer -> data [d1.len], d2.data, d2.len);
+		d1.len += d2.len;
+		data_string_forget (&d2, MDL);
+		data_string_forget (result, MDL);
+		data_string_copy (result, &d1, MDL);
+		data_string_forget (&d1, MDL);
+		return 1;
+	}
+	return 0;
+}
+	
 int option_space_encapsulate (result, packet, lease, client_state,
 			      in_options, cfg_options, scope, name)
 	struct data_string *result;
@@ -2051,7 +2104,7 @@ int auth_option_space_encapsulate (result, packet, lease, client_state,
 	  
 	  if(!head)
 	    return 0;
-	  log_error("created authentication universe head!");
+	  //log_error("created authentication universe head!");
 	  //we created the head, now fill in a new authentication block
 	  
 	  
@@ -2061,7 +2114,7 @@ int auth_option_space_encapsulate (result, packet, lease, client_state,
 		struct option_cache *oc = (struct option_cache *)(ocp -> car);
 		//log_error("found an authentication option");
 		
-		if (store_option (result, universe, packet,
+		if (store_auth_option (result, universe, packet,
 				  lease, client_state, in_options,
 				  cfg_options, scope,
 				  (struct option_cache *)ocp -> car))
