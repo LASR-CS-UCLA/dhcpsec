@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.20 2003/09/05 23:25:05 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.21 2003/09/05 23:30:59 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -2632,7 +2632,7 @@ void check_authentication_option(struct packet *packet, int *cl_state, char *mes
 			else
 				*cl_state = 1;
 		}
-		if(!strcmp(message,"DHCPDISCOVER"))
+		if(!strcmp(message,"DHCPDISCOVER") || !strcmp(message,"DHCPOFFER"))
 			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		else
 		{
