@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.14 2003/07/31 23:23:45 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.15 2003/08/01 20:42:49 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -53,6 +53,8 @@ static char copyright[] =
 				ASN1_object_size(0, \
 						(ceil(log(KEY_EXP)/log(2)))/8 + 1, V_ASN1_INTEGER),             \
 				V_ASN1_SEQUENCE)
+
+int client_state;
 
 int outstanding_pings;
 
@@ -603,6 +605,10 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 			}
 			count = 1;
 		}
+		if(sig_flag)
+			client_state = 0;
+		else
+			client_state = 1;
 		if(sig_flag)
 			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		else
@@ -1236,6 +1242,13 @@ void dhcpinform (packet, ms_nulltp)
 	struct sockaddr_in to;
 	struct in_addr from;
 
+	struct timeval rdf;
+	double rdf_counter;
+	u_int8_t temp_hops;
+	struct in_addr temp_giaddr;
+	int sign_retval;
+	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
+
 	/* The client should set ciaddr to its IP address, but apparently
 	   it's common for clients not to do this, so we'll use their IP
 	   source address if they didn't set ciaddr. */
@@ -1545,6 +1558,98 @@ void dhcpinform (packet, ms_nulltp)
 	to.sin_port = remote_port;
 
 	errno = 0;
+	
+	/* Code for signing the packet.
+	 * Authentication option as per RFC 3118
+	 */
+	*tmpbuf = 1;
+	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &options);
+	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &options);
+	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, 1, &options);
+	gettimeofday(&rdf, (struct timezone *)0);
+	free(tmpbuf);
+	tmpbuf = (unsigned char *)malloc(sizeof(double));
+	rdf_counter = rdf.tv_sec + rdf.tv_usec/1000000.0;
+	memcpy(tmpbuf,&rdf_counter,sizeof(double));
+	createandsetoption(&auth_universe, auth_options, 4, tmpbuf, sizeof(double), &options);
+
+	outgoing.packet_length =
+		cons_options (packet, &raw,
+			      (struct lease *)0, (struct client_state *)0,
+			      1500,
+			      packet->options,
+			      options,
+			      &global_scope,
+			      0,
+			      0,
+			      0,
+			      (struct data_string *)0,
+			      (char *)0);
+
+	temp_hops = raw.hops;
+	temp_giaddr = raw.giaddr;
+	free(tmpbuf);
+	raw.hops = 0;
+	raw.giaddr.s_addr = 0;
+	if(!client_state)
+	{
+		tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &options);
+	}
+	else
+	{
+		tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
+		memset(tmpbuf,0,1+sizeof(int)+LOCAL_KEY_BITS/8);
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+sizeof(int)+LOCAL_KEY_BITS/8, &options);
+	}
+	outgoing.packet_length =
+		cons_options (packet, &raw,
+			      (struct lease *)0, (struct client_state *)0,
+			      1500,
+			      packet->options,
+			      options,
+			      &global_scope,
+			      0,
+			      0,
+			      0,
+			      (struct data_string *)0,
+			      (char *)0);
+	
+	free(tmpbuf);
+	if(!client_state)
+	{
+		tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		sign_retval = sign_bytes_certify(&raw, tmpbuf, outgoing.packet_length, local_key, shared_key);
+	}
+	else
+	{
+		tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
+		sign_retval = sign_bytes(&raw, tmpbuf, outgoing.packet_length, local_key);
+	}
+	if(sign_retval != -1)
+	{
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &options);
+		raw.hops = temp_hops;
+		raw.giaddr = temp_giaddr;
+	
+		outgoing.packet_length =
+			cons_options (packet, &raw,
+				      (struct lease *)0, (struct client_state *)0,
+				      1500,
+				      packet->options,
+				      options,
+				      &global_scope,
+				      0,
+				      0,
+				      0,
+				      (struct data_string *)0,
+				      (char *)0);
+	
+	}
+	free(tmpbuf);
+	/* End of signing code */	
+	
 	send_packet ((fallback_interface
 		      ? fallback_interface : packet -> interface),
 		     &outgoing, &raw, outgoing.packet_length,
@@ -1570,6 +1675,13 @@ void nak_lease (packet, cip)
 	struct expression *expr;
 	struct option_cache *oc = (struct option_cache *)0;
 	struct iaddr myfrom;
+
+	struct timeval rdf;
+	double rdf_counter;
+	u_int8_t temp_hops;
+	struct in_addr temp_giaddr;
+	int sign_retval;
+	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
 
 	option_state_allocate (&options, MDL);
 	memset (&outgoing, 0, sizeof outgoing);
@@ -1726,6 +1838,97 @@ void nak_lease (packet, cip)
 	if (outgoing.packet_length < BOOTP_MIN_LEN)
 		outgoing.packet_length = BOOTP_MIN_LEN;
 
+	/* Code for signing the packet.
+	 * Authentication option as per RFC 3118
+	 */
+	*tmpbuf = 1;
+	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &options);
+	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &options);
+	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, 1, &options);
+	gettimeofday(&rdf, (struct timezone *)0);
+	free(tmpbuf);
+	tmpbuf = (unsigned char *)malloc(sizeof(double));
+	rdf_counter = rdf.tv_sec + rdf.tv_usec/1000000.0;
+	memcpy(tmpbuf,&rdf_counter,sizeof(double));
+	createandsetoption(&auth_universe, auth_options, 4, tmpbuf, sizeof(double), &options);
+
+	outgoing.packet_length =
+		cons_options (packet, outgoing.raw,
+			      (struct lease *)0, (struct client_state *)0,
+			      1500,
+			      packet->options,
+			      options,
+			      &global_scope,
+			      0,
+			      0,
+			      0,
+			      (struct data_string *)0,
+			      (char *)0);
+
+	temp_hops = raw.hops;
+	temp_giaddr = raw.giaddr;
+	free(tmpbuf);
+	raw.hops = 0;
+	raw.giaddr.s_addr = 0;
+	if(!client_state)
+	{
+		tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &options);
+	}
+	else
+	{
+		tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
+		memset(tmpbuf,0,1+sizeof(int)+LOCAL_KEY_BITS/8);
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+sizeof(int)+LOCAL_KEY_BITS/8, &options);
+	}
+	outgoing.packet_length =
+		cons_options (packet, outgoing.raw,
+			      (struct lease *)0, (struct client_state *)0,
+			      1500,
+			      packet->options,
+			      options,
+			      &global_scope,
+			      0,
+			      0,
+			      0,
+			      (struct data_string *)0,
+			      (char *)0);
+	
+	free(tmpbuf);
+	if(!client_state)
+	{
+		tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		sign_retval = sign_bytes_certify(&raw, tmpbuf, outgoing.packet_length, local_key, shared_key);
+	}
+	else
+	{
+		tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
+		sign_retval = sign_bytes(&raw, tmpbuf, outgoing.packet_length, local_key);
+	}
+	if(sign_retval != -1)
+	{
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &options);
+		raw.hops = temp_hops;
+		raw.giaddr = temp_giaddr;
+	
+		outgoing.packet_length =
+			cons_options (packet, outgoing.raw,
+				      (struct lease *)0, (struct client_state *)0,
+				      1500,
+				      packet->options,
+				      options,
+				      &global_scope,
+				      0,
+				      0,
+				      0,
+				      (struct data_string *)0,
+				      (char *)0);
+
+	}
+	free(tmpbuf);
+	/* End of signing code */	
+	
 	/* If this was gatewayed, send it back to the gateway.
 	   Otherwise, broadcast it on the local network. */
 	if (raw.giaddr.s_addr) {
@@ -2955,8 +3158,6 @@ void dhcp_reply (lease)
 	struct in_addr temp_giaddr;
 	int sign_retval;
 	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
-	//unsigned char discover = DHCPDISCOVER;
-	//struct client_lease *lease = client -> active;
 
 	if (!state)
 		log_fatal ("dhcp_reply was supplied lease with no state!");
@@ -3075,19 +3276,6 @@ void dhcp_reply (lease)
 	/* Code for signing the packet.
 	 * Authentication option as per RFC 3118
 	 */
-	if(state->offer == DHCPOFFER)
-	{
-	oc = (struct option_cache *)0;
-
-	/*make_client_options (client, lease, &discover, oc,
-			     ((client -> state == S_REQUESTING ||
-			       client -> state == S_REBOOTING)
-			      ? &lease -> address
-			      : (struct iaddr *)0),
-			     client -> config -> requested_options,
-			     &client -> sent_options);
-	*/
-	/* Create the authentication options as necessary */
 	*tmpbuf = 1;
 	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &state->options);
 	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &state->options);
@@ -3116,11 +3304,19 @@ void dhcp_reply (lease)
 	temp_giaddr = raw.giaddr;
 	free(tmpbuf);
 	raw.hops = 0;
-	raw.giaddr.s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &state->options);
-
+	raw.giaddr.s_addr = 0;
+	if((state->offer == DHCPOFFER) || (state->offer == DHCPACK && !client_state))
+	{
+		tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &state->options);
+	}
+	else
+	{
+		tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
+		memset(tmpbuf,0,1+sizeof(int)+LOCAL_KEY_BITS/8);
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+sizeof(int)+LOCAL_KEY_BITS/8, &state->options);
+	}
 	packet_length =
 		cons_options (state->packet, &raw,
 			      lease, (struct client_state *)0,
@@ -3135,8 +3331,16 @@ void dhcp_reply (lease)
 			      (char *)0);
 	
 	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	sign_retval = sign_bytes_certify(&raw, tmpbuf, packet_length, local_key, shared_key);
+	if((state->offer == DHCPOFFER) || (state->offer == DHCPACK && !client_state))
+	{
+		tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+		sign_retval = sign_bytes_certify(&raw, tmpbuf, packet_length, local_key, shared_key);
+	}
+	else
+	{
+		tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
+		sign_retval = sign_bytes(&raw, tmpbuf, packet_length, local_key);
+	}
 	if(sign_retval != -1)
 	{
 		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &state->options);
@@ -3158,7 +3362,6 @@ void dhcp_reply (lease)
 	
 	}
 	free(tmpbuf);
-	}
 	/* End of signing code */	
 	
 	/* If this was gatewayed, send it back to the gateway... */
