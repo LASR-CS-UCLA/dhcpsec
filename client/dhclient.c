@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.12 2003/07/30 01:55:29 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.13 2003/07/30 21:16:26 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1880,7 +1880,10 @@ void send_request (cpp)
 	
 	free(tmpbuf);
 	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
+	if(client -> state == S_REQUESTING)
+		sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
+	else
+		sign_retval = sign_bytes_certify(&client -> packet, tmpbuf, client->packet_length, local_key, shared_key);
 	if(sign_retval != -1)
 	{
 		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
