@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.3 2003/07/26 03:05:28 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.4 2003/07/26 03:48:33 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -264,6 +264,41 @@ void dhcpdiscover (packet, ms_nulltp)
 #if defined (FAILOVER_PROTOCOL)
 	dhcp_failover_state_t *peer;
 #endif
+
+	struct option_cache *auth_op;
+	struct data_string signature;
+	u_int8_t temp_hops;
+	struct in_addr temp_giaddr;
+	int retval;
+
+	auth_op = lookup_option (&auth_universe, packet -> options, 
+				AUTH_AUTH_INFO);
+	memset (&signature, 0, sizeof signature);
+	if(auth_op)
+	{
+		evaluate_option_cache (&signature, packet, (struct lease *)0,
+				   (struct client_state *)0,
+				   packet -> options, (struct option_state *)0,
+				   &global_scope, auth_op, MDL);
+		temp_hops = (packet->raw)->hops;
+		temp_giaddr = (packet->raw)->giaddr;
+		(packet->raw)->hops = 0;
+		((packet->raw)->giaddr).s_addr = 0;
+		if(signature.len > 255-36)
+		{
+			memset(((packet->raw)->options)+auth_option_mark+42, 0, 255-36);
+			memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-36));
+		}
+		else
+			memset(((packet->raw)->options)+auth_option_mark+42, 0, signature.len);
+		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, shared_key);
+		if(retval == 1)
+			log_info("DHCDISCOVER authenticated\n");
+		else
+			log_info("Unauthorized DHCPDISCOVER attempt\n");
+		(packet->raw)->hops = temp_hops;
+		(packet->raw)->giaddr = temp_giaddr;
+	}
 
 	find_lease (&lease, packet, packet -> shared_network,
 		    0, &allocatedp, (struct lease *)0, MDL);
@@ -529,7 +564,7 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 		if(retval == 1)
 			log_info("DHCPREQUEST authenticated\n");
 		else
-			log_info("Unauthorized DHCP Request attempt\n");
+			log_info("Unauthorized DHCPREQUEST attempt\n");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
 	}
@@ -799,7 +834,41 @@ void dhcprelease (packet, ms_nulltp)
 	char *s;
 	char msgbuf [1024]; /* XXX */
 
+	struct option_cache *auth_op;
+	struct data_string signature;
+	u_int8_t temp_hops;
+	struct in_addr temp_giaddr;
+	int retval;
 
+	auth_op = lookup_option (&auth_universe, packet -> options, 
+				AUTH_AUTH_INFO);
+	memset (&signature, 0, sizeof signature);
+	if(auth_op)
+	{
+		evaluate_option_cache (&signature, packet, (struct lease *)0,
+				   (struct client_state *)0,
+				   packet -> options, (struct option_state *)0,
+				   &global_scope, auth_op, MDL);
+		temp_hops = (packet->raw)->hops;
+		temp_giaddr = (packet->raw)->giaddr;
+		(packet->raw)->hops = 0;
+		((packet->raw)->giaddr).s_addr = 0;
+		if(signature.len > 255-36)
+		{
+			memset(((packet->raw)->options)+auth_option_mark+42, 0, 255-36);
+			memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-36));
+		}
+		else
+			memset(((packet->raw)->options)+auth_option_mark+42, 0, signature.len);
+		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, shared_key);
+		if(retval == 1)
+			log_info("DHCPRELEASE authenticated\n");
+		else
+			log_info("Unauthorized DHCPRELEASE attempt\n");
+		(packet->raw)->hops = temp_hops;
+		(packet->raw)->giaddr = temp_giaddr;
+	}
+	
 	/* DHCPRELEASE must not specify address in requested-address
            option, but old protocol specs weren't explicit about this,
            so let it go. */
@@ -927,6 +996,41 @@ void dhcpdecline (packet, ms_nulltp)
 	struct option_cache *oc;
 	struct data_string data;
 
+	struct option_cache *auth_op;
+	struct data_string signature;
+	u_int8_t temp_hops;
+	struct in_addr temp_giaddr;
+	int retval;
+
+	auth_op = lookup_option (&auth_universe, packet -> options, 
+				AUTH_AUTH_INFO);
+	memset (&signature, 0, sizeof signature);
+	if(auth_op)
+	{
+		evaluate_option_cache (&signature, packet, (struct lease *)0,
+				   (struct client_state *)0,
+				   packet -> options, (struct option_state *)0,
+				   &global_scope, auth_op, MDL);
+		temp_hops = (packet->raw)->hops;
+		temp_giaddr = (packet->raw)->giaddr;
+		(packet->raw)->hops = 0;
+		((packet->raw)->giaddr).s_addr = 0;
+		if(signature.len > 255-36)
+		{
+			memset(((packet->raw)->options)+auth_option_mark+42, 0, 255-36);
+			memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-36));
+		}
+		else
+			memset(((packet->raw)->options)+auth_option_mark+42, 0, signature.len);
+		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, shared_key);
+		if(retval == 1)
+			log_info("DHCPDECLINE authenticated\n");
+		else
+			log_info("Unauthorized DHCPDECLINE attempt\n");
+		(packet->raw)->hops = temp_hops;
+		(packet->raw)->giaddr = temp_giaddr;
+	}
+	
 	/* DHCPDECLINE must specify address. */
 	if (!(oc = lookup_option (&dhcp_universe, packet -> options,
 				  DHO_DHCP_REQUESTED_ADDRESS)))
