@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.8 2003/07/30 21:16:32 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.9 2003/07/30 22:04:37 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -562,7 +562,7 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 			memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
 		memcpy(&sig_flag, signature.data, 1);
 		if(sig_flag)
-			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, local_key, shared_key);
+			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		else
 			retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
 		if(retval == 1)
