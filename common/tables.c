@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: tables.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: tables.c,v 1.2 2003/06/30 21:54:30 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -189,7 +189,7 @@ struct option dhcp_options [256] = {
 	{ "nds-context", "X",				&dhcp_universe, 87 },
 	{ "#88", "X",					&dhcp_universe, 88 },
 	{ "#89", "X",					&dhcp_universe, 89 },
-	{ "#90", "X",					&dhcp_universe, 90 },
+	{ "authenticate", "X",				&dhcp_universe, 90 },
 	{ "#91", "X",					&dhcp_universe, 91 },
 	{ "#92", "X",					&dhcp_universe, 92 },
 	{ "#93", "X",					&dhcp_universe, 93 },
@@ -309,7 +309,7 @@ struct option dhcp_options [256] = {
 	{ "#207", "X",					&dhcp_universe, 207 },
 	{ "#208", "X",					&dhcp_universe, 208 },
 	{ "#209", "X",					&dhcp_universe, 209 },
-	{ "authenticate", "X",				&dhcp_universe, 210 },
+	{ "#210", "X",				&dhcp_universe, 210 },
 	{ "#211", "X",					&dhcp_universe, 211 },
 	{ "#212", "X",					&dhcp_universe, 212 },
 	{ "#213", "X",					&dhcp_universe, 213 },
