@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.11 2003/07/31 21:46:26 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.12 2003/07/31 21:54:59 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -269,7 +269,7 @@ void dhcpdiscover (packet, ms_nulltp)
 	struct data_string signature;
 	u_int8_t temp_hops;
 	struct in_addr temp_giaddr;
-	int retval, remlen, count;
+	int retval, remlen, count, mark;
 
 	auth_op = lookup_option (&auth_universe, packet -> options, 
 				AUTH_AUTH_INFO);
@@ -286,6 +286,7 @@ void dhcpdiscover (packet, ms_nulltp)
 		((packet->raw)->giaddr).s_addr = 0;
 		remlen = signature.len;
 		count = 0;
+		mark = auth_option_mark + 6;
 		while(remlen > 0)
 		{
 		//if(signature.len > 255-11)
@@ -293,19 +294,21 @@ void dhcpdiscover (packet, ms_nulltp)
 			if(count == 0)
 			{
 				if(remlen > 255-11)
-					memset(((packet->raw)->options)+auth_option_mark+17, 0, 255-11);
+					memset(((packet->raw)->options)+mark+11, 0, 255-11);
 				else
-					memset(((packet->raw)->options)+auth_option_mark+17, 0, remlen);
+					memset(((packet->raw)->options)+mark+11, 0, remlen);
 				remlen = remlen - (255 - 11);
+				mark = mark + 257;
 			}
 			else
 			{
 			//memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-11));
 				if(remlen > 255)
-					memset(((packet->raw)->options)+auth_option_mark+263, 0, 255);
+					memset(((packet->raw)->options)+mark, 0, 255);
 				else
-					memset(((packet->raw)->options)+auth_option_mark+263, 0, remlen);
+					memset(((packet->raw)->options)+mark, 0, remlen);
 				remlen = remlen - 255;
+				mark = mark + 257;
 			}
 			count = 1;
 		}
