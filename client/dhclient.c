@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.3 2003/07/03 01:36:17 kfe Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.4 2003/07/14 19:48:55 kfe Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -614,7 +614,6 @@ void state_selecting (cpp)
 	struct client_state *client = cpp;
 	struct client_lease *lp, *next, *picked;
 
-
 	ASSERT_STATE(state, S_SELECTING);
 
 	/* Cancel state_selecting and send_discover timeouts, since either
@@ -625,6 +624,7 @@ void state_selecting (cpp)
 	/* We have received one or more DHCPOFFER packets.   Currently,
 	   the only criterion by which we judge leases is whether or
 	   not we get a response when we arp for them. */
+
 	picked = (struct client_lease *)0;
 	for (lp = client -> offered_leases; lp; lp = next) {
 		next = lp -> next;
@@ -1090,7 +1090,7 @@ void dhcpoffer (packet)
 		if (!lookup_option
 		    (&dhcp_universe, packet -> options,
 		     client -> config -> required_options [i])) {
-		    log_info ("%s: no %s option.",
+		    log_error ("%s: no %s option.",
 			      obuf, (dhcp_universe.options
 				     [client -> config -> required_options [i]]
 				     -> name));
@@ -1104,14 +1104,14 @@ void dhcpoffer (packet)
 		if (lease -> address.len == sizeof packet -> raw -> yiaddr &&
 		    !memcmp (lease -> address.iabuf,
 			     &packet -> raw -> yiaddr, lease -> address.len)) {
-			log_debug ("%s: already seen.", obuf);
+			log_error ("%s: already seen.", obuf);
 			return;
 		}
 	}
 
 	lease = packet_to_lease (packet, client);
 	if (!lease) {
-		log_info ("%s: packet_to_lease failed.", obuf);
+		log_error ("%s: packet_to_lease failed.", obuf);
 		return;
 	}
 
@@ -1157,7 +1157,7 @@ void dhcpoffer (packet)
 		add_timeout (stop_selecting, state_selecting, client, 0, 0);
 		cancel_timeout (send_discover, client);
 	}
-	log_info ("%s", obuf);
+	log_error ("%s", obuf);
 }
 
 /* Allocate a client_lease structure and initialize it from the parameters
@@ -1940,6 +1940,12 @@ void make_request (client, lease)
 			     client -> config -> requested_options,
 			     &client -> sent_options);
 
+	/* Create the authentication options as necessary */
+	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
+	*tmpbuf = 1;
+	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, &client->sent_options);
+	
+	
 	/* Set up the option buffer... */
 	client -> packet_length =
 		cons_options ((struct packet *)0, &client -> packet,

@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.7 2003/07/03 01:36:17 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.8 2003/07/14 19:48:56 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -535,7 +535,7 @@ int cons_options (inpacket, outpacket, lease, client_state,
 	priority_list [priority_len++] = DHO_DHCP_MESSAGE;
 	priority_list [priority_len++] = DHO_DHCP_REQUESTED_ADDRESS;
 	priority_list [priority_len++] = DHO_FQDN;
-	priority_list [priority_len++] = DHO_AUTHENTICATE; 
+	//	priority_list [priority_len++] = DHO_AUTHENTICATE; 
 
 	
 	if (prl && prl -> len > 0) {
@@ -1931,12 +1931,20 @@ int auth_option_space_encapsulate (result, packet, lease, client_state,
 		return 0;
 	head = ((struct option_chain_head *)
 		cfg_options -> universes [auth_universe.index]);
-	if (!head)
-		return 0;
-
+       	if (!head) {//authentication universe doesn't exist yet
+	  if (!option_chain_head_allocate(((struct option_chain_head **) &cfg_options -> universes [auth_universe.index]), MDL)) {
+	    return 0; //we failed to allocate a new head for the auth option
+	  }
+	  log_error("created authentication universe head!");
+	  //we created the head, now fill in a new authentication block
+	  
+	  
+	}
 	status = 0;
 	for (ocp = head -> first; ocp; ocp = ocp -> cdr) {
 		struct option_cache *oc = (struct option_cache *)(ocp -> car);
+		log_error("found an authentication option");
+		
 		if (store_option (result, universe, packet,
 				  lease, client_state, in_options,
 				  cfg_options, scope,
@@ -2289,3 +2297,23 @@ void do_packet (interface, packet, len, from_port, from, hfrom)
 #endif
 }
 
+
+void createandsetoption (universe, optionspace, optioncode, optionval, optionstate) 
+     struct universe *universe;
+     struct option *optionspace;
+     int optioncode;
+     unsigned char *optionval;
+     struct option_state **optionstate;
+{
+  struct option_cache *optioncache = (struct option_cache *) 0;
+
+  // optioncache = lookup_option(universe, *optionstate, optioncode);
+
+  if(!make_const_option_cache(&optioncache, (struct buffer **)0, optionval, strlen(optionval), &optionspace[optioncode], MDL)) 
+    log_error("can't make requested option");
+  else {
+    save_option(universe, *optionstate, optioncache);
+    option_cache_dereference(&optioncache, MDL);
+  }
+  return;
+}

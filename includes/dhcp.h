@@ -193,3 +193,11 @@ struct dhcp_packet {
 #define FQDN_DOMAINNAME			7
 #define FQDN_FQDN			8
 #define FQDN_SUBOPTION_COUNT		8
+
+/* AUTH suboptions: */
+#define AUTH_PROTOCOL  			1
+#define AUTH_ALGORITHM			2
+#define AUTH_REPLAY_DETECTION_METHOD	3
+#define AUTH_REPLAY_DETECTION		4
+#define AUTH_AUTH_INFO			5
+#define AUTH_SUBOPTION_COUNT
