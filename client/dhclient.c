@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.10 2003/07/26 03:48:10 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.11 2003/07/28 22:07:00 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1461,11 +1461,7 @@ void send_discover (cpp)
 	 * Authentication option as per RFC 3118
 	 */
 
-	if (client -> state == S_REQUESTING)
-		oc = lookup_option (&dhcp_universe, lease -> options,
-				    DHO_DHCP_SERVER_IDENTIFIER);
-	else
-		oc = (struct option_cache *)0;
+	oc = (struct option_cache *)0;
 
 	make_client_options (client, lease, &discover, oc,
 			     ((client -> state == S_REQUESTING ||
@@ -1816,17 +1812,10 @@ void send_request (cpp)
 	 * Authentication option as per RFC 3118
 	 */
 
-	if (client -> state == S_REQUESTING)
-		oc = lookup_option (&dhcp_universe, lease -> options,
-				    DHO_DHCP_SERVER_IDENTIFIER);
-	else
-		oc = (struct option_cache *)0;
+	oc = (struct option_cache *)0;
 
 	make_client_options (client, lease, &request, oc,
-			     ((client -> state == S_REQUESTING ||
-			       client -> state == S_REBOOTING)
-			      ? &lease -> address
-			      : (struct iaddr *)0),
+			     &client -> requested_address,
 			     client -> config -> requested_options,
 			     &client -> sent_options);
 
