@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.2 2003/07/01 01:30:51 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -1908,6 +1908,82 @@ int fqdn_option_space_encapsulate (result, packet, lease, client_state,
 	buffer_dereference (&bp, MDL);
 	return 1;
 }
+
+/** Need to fill this in properly KE **/
+int auth_option_space_encapsulate (result, packet, lease, client_state,
+				   in_options, cfg_options, scope, universe)
+	struct data_string *result;
+	struct packet *packet;
+	struct lease *lease;
+	struct client_state *client_state;
+	struct option_state *in_options;
+	struct option_state *cfg_options;
+	struct binding_scope **scope;
+	struct universe *universe;
+{
+	pair ocp;
+	int status;
+	int i;
+	static struct option_cache *no_auth;
+	struct data_string ds;
+	struct option_chain_head *head;
+
+	if (universe -> index >= cfg_options -> universe_count)
+		return 0;
+	head = ((struct option_chain_head *)
+		cfg_options -> universes [fqdn_universe.index]);
+	if (!head)
+		return 0;
+
+	status = 0;
+	for (ocp = head -> first; ocp; ocp = ocp -> cdr) {
+		struct option_cache *oc = (struct option_cache *)(ocp -> car);
+		if (store_option (result, universe, packet,
+				  lease, client_state, in_options,
+				  cfg_options, scope,
+				  (struct option_cache *)ocp -> car))
+			status = 1;
+	}
+
+	/* If there's no data, the auth suboption is supposed to contain
+	   a suboption saying there's no data. */
+	if (!status) {
+		if (!no_auth) {
+			static unsigned char nni [] = { 1, 0 };
+			memset (&ds, 0, sizeof ds);
+			ds.data = nni;
+			ds.len = 2;
+			if (option_cache_allocate (&no_auth, MDL))
+				data_string_copy (&no_auth -> data, &ds, MDL);
+			no_auth -> option = auth_universe.options [1];
+		}
+		if (no_auth) {
+			if (store_option (result, universe, packet, lease,
+					  client_state, in_options,
+					  cfg_options, scope, no_auth))
+				status = 1;
+		}
+	} else {
+		memset (&ds, 0, sizeof ds);
+
+		/* If we have auth options, the first one has to be the
+		   auth-exists-in-option-area option. */
+		if (!buffer_allocate (&ds.buffer, result -> len + 2, MDL)) {
+			data_string_forget (result, MDL);
+			return 0;
+		}
+		ds.data = &ds.buffer -> data [0];
+		ds.buffer -> data [0] = 2;
+		ds.buffer -> data [1] = 0;
+		memcpy (&ds.buffer -> data [2], result -> data, result -> len);
+		data_string_forget (result, MDL);
+		data_string_copy (result, &ds, MDL);
+		data_string_forget (&ds, MDL);
+	}
+
+	return status;
+}
+
 
 void option_space_foreach (struct packet *packet, struct lease *lease,
 			   struct client_state *client_state,

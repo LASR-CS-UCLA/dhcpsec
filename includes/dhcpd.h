@@ -1038,6 +1038,13 @@ int nwip_option_space_encapsulate PROTO ((struct data_string *,
 					  struct option_state *,
 					  struct binding_scope **,
 					  struct universe *));
+int auth_option_space_encapsulate PROTO ((struct data_string *,
+					  struct packet *, struct lease *,
+					  struct client_state *,
+					  struct option_state *,
+					  struct option_state *,
+					  struct binding_scope **,
+					  struct universe *));
 int fqdn_option_space_encapsulate (struct data_string *,
 				   struct packet *, struct lease *,
 				   struct client_state *,
@@ -1795,6 +1802,8 @@ extern struct universe nwip_universe;
 extern struct option nwip_options [256];
 extern struct universe fqdn_universe;
 extern struct option fqdn_options [256];
+extern struct universe auth_universe;
+extern struct option auth_options [256];
 extern int dhcp_option_default_priority_list [];
 extern int dhcp_option_default_priority_list_count;
 extern const char *hardware_types [256];
