@@ -65,6 +65,16 @@
 #include "cdefs.h"
 #include "osdep.h"
 
+#include <openssl/rsa.h>
+#include <openssl/sha.h>
+#include <openssl/objects.h>
+
+RSA *shared_key;
+#define SHARED_KEY_BITS 1024
+#define LOCAL_KEY_BITS 1024
+
+RSA *gen_rsa_keys(long);
+
 #include "arpa/nameser.h"
 #if defined (NSUPDATE)
 # include "minires/minires.h"
