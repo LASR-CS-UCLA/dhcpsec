@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: tables.c,v 1.4 2003/07/03 01:22:56 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: tables.c,v 1.5 2003/07/22 22:20:48 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -884,8 +884,8 @@ struct option auth_options [256] = {
 	{ "protocol", "B",			&auth_universe, 1 },
 	{ "algorithm", "B",			&auth_universe, 2 },
 	{ "replay-detection-method", "B",	&auth_universe, 3 },
-	{ "replay-detection", "X",	   	&auth_universe, 4 },
-	{ "auth-info", "X",	       		&auth_universe, 5 },
+	{ "replay-detection", "BA",	   	&auth_universe, 4 },
+	{ "auth-info", "BA",	       		&auth_universe, 5 },
 	{ "#6", "X",		                &auth_universe, 6 },
 	{ "#7", "X",			        &auth_universe, 7 },
 	{ "#8", "X",				&auth_universe, 8 },
