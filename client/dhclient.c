@@ -41,11 +41,17 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.8 2003/07/22 23:00:36 kfe Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.9 2003/07/26 03:16:05 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
 #include "version.h"
+#include <math.h>
+#define PUB_KEY_BYTES   ASN1_object_size (1,                                            \
+				ASN1_object_size(0, (LOCAL_KEY_BITS/8) + 1, V_ASN1_INTEGER) +   \
+				ASN1_object_size(0,                                             \
+						(ceil(log(KEY_EXP)/log(2)))/8 + 1, V_ASN1_INTEGER),             \
+				V_ASN1_SEQUENCE) \
 
 TIME cur_time;
 TIME default_lease_time = 43200; /* 12 hours... */
@@ -119,7 +125,7 @@ int main (argc, argv, envp)
 	fscanf(fp,"%d",&shared_key_size);
 	fclose(fp);
 	fp = fopen("/etc/dhclient/dhcp.key.private","r");
-	keyp = OPENSSL_malloc(shared_key_size);
+	keyp = OPENSSL_malloc(shared_key_size+1);
 	for(i=0;i<shared_key_size;i++)
 		fscanf(fp,"%c",keyp+i);
 	*(keyp+i) = '\0';
@@ -1824,14 +1830,13 @@ void send_request (cpp)
 
 	/* Create the authentication options as necessary */
 	*tmpbuf = 1;
-	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, -1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, -1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, -1, &client->sent_options);
+	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &client->sent_options);
+	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &client->sent_options);
+	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, 1, &client->sent_options);
 	gettimeofday(&rdf, (struct timezone *)0);
 	free(tmpbuf);
 	tmpbuf = (unsigned char *)malloc(sizeof(double));
 	rdf_counter = rdf.tv_sec + rdf.tv_usec/1000000.0;
-	log_info("RD: %f\n",rdf_counter);
 	memcpy(tmpbuf,&rdf_counter,sizeof(double));
 	createandsetoption(&auth_universe, auth_options, 4, tmpbuf, sizeof(double), &client->sent_options);
 
@@ -1853,9 +1858,9 @@ void send_request (cpp)
 	free(tmpbuf);
 	(client->packet).hops = 0;
 	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)dmalloc(3*sizeof(int)+3*(LOCAL_KEY_BITS/8)+(SHARED_KEY_BITS/8),MDL);
-	memset(tmpbuf,0,3*sizeof(int)+3*(LOCAL_KEY_BITS/8)+(SHARED_KEY_BITS/8));
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 3*sizeof(int)+3*(LOCAL_KEY_BITS/8)+(SHARED_KEY_BITS/8), &client->sent_options);
+	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	memset(tmpbuf,0,3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
 
 	client -> packet_length =
 		cons_options ((struct packet *)0, &client -> packet,
@@ -1869,8 +1874,10 @@ void send_request (cpp)
 			      0,
 			      (struct data_string *)0,
 			      client -> config -> vendor_space_name);
-
-	sign_retval = sign_bytes(&client -> packet, tmpbuf, sizeof(struct dhcp_packet), shared_key);
+	
+	free(tmpbuf);
+	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, shared_key);
 	if(sign_retval != -1)
 	{
 		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
@@ -2362,8 +2369,8 @@ void make_request (client, lease)
 			     &client -> sent_options);
 
 	/* Create the authentication options as necessary */
-	*tmpbuf = 1;
-	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, -1, &client->sent_options);
+	*tmpbuf = 4;
+	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &client->sent_options);
 	
 	
 	/* Set up the option buffer... */
