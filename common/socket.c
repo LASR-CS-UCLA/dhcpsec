@@ -51,7 +51,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: socket.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: socket.c,v 1.2 2003/07/26 03:18:08 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -263,6 +263,7 @@ ssize_t send_packet (interface, packet, raw, len, from, to, hto)
 			log_error ("send_packet: please consult README file%s",
 				   " regarding broadcast address.");
 	}
+	
 	return result;
 }
 #endif /* USE_SOCKET_SEND || USE_SOCKET_FALLBACK */

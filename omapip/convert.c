@@ -44,7 +44,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: convert.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1996-1999 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: convert.c,v 1.2 2003/07/26 03:18:36 vrama Exp $ Copyright (c) 1996-1999 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include <omapip/omapip_p.h>
@@ -122,6 +122,13 @@ void putUChar (obuf, val)
 	u_int32_t val;
 {
 	*obuf = val;
+}
+
+void putUInt (obuf, val)
+	unsigned char *obuf;
+	u_int32_t val;
+{
+	memcpy(obuf, &val, 4);
 }
 
 u_int32_t getUChar (obuf)

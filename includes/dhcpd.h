@@ -71,8 +71,9 @@
 
 RSA *shared_key;
 #define SHARED_KEY_BITS 1024
-#define LOCAL_KEY_BITS 1024
-
+#define LOCAL_KEY_BITS 	1024
+#define KEY_EXP		65537
+int auth_option_mark;
 RSA *gen_rsa_keys(long);
 
 #include "arpa/nameser.h"
@@ -975,6 +976,8 @@ HASH_FUNCTIONS_DECL (class, const char *, struct class, class_hash_t)
 extern struct option *vendor_cfg_option;
 int parse_options PROTO ((struct packet *));
 int parse_option_buffer PROTO ((struct option_state *, const unsigned char *,
+				unsigned, struct universe *));
+int parse_auth_option_buffer PROTO ((struct option_state *, const unsigned char *,
 				unsigned, struct universe *));
 struct universe *find_option_universe (struct option *, const char *);
 int parse_encapsulated_suboptions (struct option_state *, struct option *,

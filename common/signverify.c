@@ -4,7 +4,7 @@ RSA *gen_rsa_keys(long size)
 {
 	RSA *rsa;
 	rsa = RSA_new();
-	rsa = RSA_generate_key(size,65537,NULL,NULL);
+	rsa = RSA_generate_key(size,KEY_EXP,NULL,NULL);
 	return rsa;
 }
 
@@ -16,12 +16,11 @@ int sign_bytes(char *bytes, unsigned char *dest, int numbytes, RSA *shared_key)
 	unsigned char *temp;
 	unsigned char *key;
 	unsigned char *kdig;
-	char *p;
 	RSA *rsa = gen_rsa_keys(LOCAL_KEY_BITS);
 
 	temp = (unsigned char *)malloc(RSA_size(rsa));
 	kdig = OPENSSL_malloc(SHA_DIGEST_LENGTH);
-	kdig = SHA1(key,numbytes,kdig);
+	kdig = SHA1(bytes,numbytes,kdig);
 	ret = RSA_sign(NID_sha1,kdig,SHA_DIGEST_LENGTH,temp,&slen,rsa);
 	free(kdig);
 	if(ret == 0)
@@ -42,7 +41,6 @@ int sign_bytes(char *bytes, unsigned char *dest, int numbytes, RSA *shared_key)
 		memcpy(dest+3*sizeof(int),temp,RSA_size(rsa));
 		memcpy(dest+3*sizeof(int)+RSA_size(rsa),key,size);
 
-		p = dest+sizeof(int);
 		free(temp);
 		temp = (unsigned char *)malloc(RSA_size(shared_key));
 		kdig = OPENSSL_malloc(SHA_DIGEST_LENGTH);

@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: tables.c,v 1.5 2003/07/22 22:20:48 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: tables.c,v 1.6 2003/07/26 03:18:08 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1505,11 +1505,11 @@ void initialize_common_option_spaces()
 	auth_universe.delete_func = delete_linked_option;
 	auth_universe.encapsulate = auth_option_space_encapsulate;
 	auth_universe.foreach = linked_option_space_foreach;
-	auth_universe.decode = parse_option_buffer;
-	auth_universe.length_size = 1;
+	auth_universe.decode = parse_auth_option_buffer;
+	auth_universe.length_size = 4;
 	auth_universe.tag_size = 1;
 	auth_universe.store_tag = putUChar;
-	auth_universe.store_length = putUChar;
+	auth_universe.store_length = putUInt;
 	auth_universe.enc_opt = &dhcp_options [DHO_AUTHENTICATE];
 	auth_universe.index = universe_count++;
 	universes [auth_universe.index] = &auth_universe;

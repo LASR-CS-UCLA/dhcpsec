@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.11 2003/07/21 00:31:07 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.12 2003/07/26 03:18:07 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -64,6 +64,9 @@ int parse_options (packet)
 	int i;
 	struct option_cache *op = (struct option_cache *)0;
 
+	// RAMA: init auth_opt_mark
+	auth_option_mark = 0;
+	
 	/* Allocate a new option state. */
 	if (!option_state_allocate (&packet -> options, MDL)) {
 		packet -> options_valid = 0;
@@ -128,6 +131,9 @@ int parse_option_buffer (options, buffer, length, universe)
 	struct option_cache *op = (struct option_cache *)0;
 	struct buffer *bp = (struct buffer *)0;
 
+	int total_len = 0, marker = 0;
+	unsigned char *tmpbuf = (unsigned char *)malloc(length);
+	
 	if (!buffer_allocate (&bp, length, MDL)) {
 		log_error ("no memory for option buffer.");
 		return 0;
@@ -136,6 +142,10 @@ int parse_option_buffer (options, buffer, length, universe)
 	
 	for (offset = 0; buffer [offset] != DHO_END && offset < length; ) {
 		code = buffer [offset];
+		
+		//RAMA: marking global auth_option position
+		if(code == 90 && auth_option_mark == 0)
+			auth_option_mark = offset;
 		/* Pad options don't have a length - just skip them. */
 		if (code == DHO_PAD) {
 			++offset;
@@ -148,7 +158,7 @@ int parse_option_buffer (options, buffer, length, universe)
 			goto bogus;
 		}
 
-		/* All other fields (except end, see above) have a
+		/* All :other fields (except end, see above) have a
 		   one-byte length. */
 		len = buffer [offset + 1];
 
@@ -162,6 +172,41 @@ int parse_option_buffer (options, buffer, length, universe)
 			return 0;
 		}
 
+		/* Checking to see if option at current buffer position
+		   crossed boundary (len=255), and if so, getting all the
+		   bytes bunched togther before parsing suboptions */
+		marker = 0;
+		if(len == 255)
+		{
+			int marker = offset+2;
+			total_len = 0;
+			while(1)
+			{
+				memcpy(tmpbuf+total_len, &buffer[marker], len);
+				total_len += len;
+				marker = marker+len;
+				if(len < 255)
+					break;
+				if(code != buffer[marker])
+					break;
+				len = buffer[marker+1];
+				marker += 2;
+			}
+			if (!((universe -> options [code] -> format [0] == 'e' ||
+		     	      universe -> options [code] -> format [0] == 'E') &&
+			      (parse_encapsulated_suboptions
+			       (options, universe -> options [code],
+				tmpbuf, total_len,
+				universe, (const char *)0)))) {
+					save_option_buffer (universe, options, bp,
+					    tmpbuf, total_len,
+					    universe -> options [code], 1);
+			}
+			offset = marker;
+		}
+		else
+		{
+		
 		/* If the option contains an encapsulation, parse it.   If
 		   the parse fails, or the option isn't an encapsulation (by
 		   far the most common case), or the option isn't entirely
@@ -172,7 +217,8 @@ int parse_option_buffer (options, buffer, length, universe)
 		       (options, universe -> options [code],
 			buffer + offset + 2, len,
 			universe, (const char *)0)))) {
-		    op = lookup_option (universe, options, code);
+		    /*op = lookup_option (universe, options, code);
+
 		    if (op) {
 			struct data_string new;
 			memset (&new, 0, sizeof new);
@@ -190,13 +236,75 @@ int parse_option_buffer (options, buffer, length, universe)
 			data_string_forget (&op -> data, MDL);
 			data_string_copy (&op -> data, &new, MDL);
 			data_string_forget (&new, MDL);
-		    } else {
-			save_option_buffer (universe, options, bp,
+		    } else {*/
+					save_option_buffer (universe, options, bp,
 					    &bp -> data [offset + 2], len,
 					    universe -> options [code], 1);
-		    }
+			}
+			offset += len + 2;
 		}
-		offset += len + 2;
+	}
+	buffer_dereference (&bp, MDL);
+	return 1;
+}
+
+/* Parse options out of the authorization option buffer, storing addresses of
+   option values in packet -> options and setting packet -> options_valid if no
+   errors are encountered. */
+
+int parse_auth_option_buffer (options, buffer, length, universe)
+	struct option_state *options;
+	const unsigned char *buffer;
+	unsigned length;
+	struct universe *universe;
+{
+	unsigned char *t;
+	const unsigned char *end = buffer + length;
+	unsigned len, offset;
+	int code;
+	struct option_cache *op = (struct option_cache *)0;
+	struct buffer *bp = (struct buffer *)0;
+
+	int total_len = 0, marker = 0;
+	unsigned char *tmpbuf = (unsigned char *)malloc(length);
+	
+	if (!buffer_allocate (&bp, length, MDL)) {
+		log_error ("no memory for option buffer.");
+		return 0;
+	}
+	memcpy (bp -> data, buffer, length);
+	
+	for (offset = 0; buffer [offset] != DHO_END && offset < length; ) {
+		code = buffer [offset];
+		/* Pad options don't have a length - just skip them. */
+		if (code == DHO_PAD) {
+			++offset;
+			continue;
+		}
+
+		/* Don't look for length if the buffer isn't that big. */
+		if (offset + 5 > length) {
+			len = 65536;
+			goto bogus;
+		}
+
+		/* All :other fields (except end, see above) have a
+		   one-byte length. */
+		memcpy(&len,buffer + offset + 1,4);
+		/* If the length is outrageous, the options are bad. */
+		if (offset + len + 5 > length) {
+		      bogus:
+			log_error ("parse_option_buffer: option %s (%d) %s.",
+				   dhcp_options [code].name, len,
+				   "larger than buffer");
+			buffer_dereference (&bp, MDL);
+			return 0;
+		}
+
+		save_option_buffer (universe, options, bp,
+		    &bp -> data [offset + 5], len,
+		    universe -> options [code], 1);
+		offset += len + 5;
 	}
 	buffer_dereference (&bp, MDL);
 	return 1;
@@ -632,6 +740,8 @@ int cons_options (inpacket, outpacket, lease, client_state,
 	}
 
 	/* Copy the options into the big buffer... */
+	memset(buffer, 0, 4096);
+	memset(outpacket->options, 0, DHCP_OPTION_LEN);
 	option_size = store_options (buffer,
 				     (main_buffer_size - 7 +
 				      ((overload & 1) ? DHCP_FILE_LEN : 0) +
@@ -1402,7 +1512,6 @@ int save_option_buffer (struct universe *universe,
 	/* Point option cache into buffer. */
 	op -> data.data = buffer;
 	op -> data.len = length;
-			
 	if (tp) {
 		/* NUL terminate (we can get away with this because we (or
 		   the caller!) allocated one more than the buffer size, and
@@ -1687,6 +1796,8 @@ int option_space_encapsulate (result, packet, lease, client_state,
 		return 0;
 	
 	//log_error("Encapsulating option space %s.", name-> data);
+	//if(strcmp(u->name,"auth") == 0)
+	//	return 0;
 	if (u -> encapsulate)
 		return (*u -> encapsulate) (result, packet, lease,
 					    client_state,
@@ -1935,6 +2046,11 @@ int auth_option_space_encapsulate (result, packet, lease, client_state,
 	  if (!option_chain_head_allocate(((struct option_chain_head **) &cfg_options -> universes [auth_universe.index]), MDL)) {
 	    return 0; //we failed to allocate a new head for the auth option
 	  }
+
+	  head = ((struct option_chain_head *) cfg_options -> universes [auth_universe.index]);
+	  
+	  if(!head)
+	    return 0;
 	  log_error("created authentication universe head!");
 	  //we created the head, now fill in a new authentication block
 	  
@@ -2156,12 +2272,14 @@ struct option_cache *lookup_linked_option (universe, options, code)
 		return 0;
 
 	for (oc = head -> first; oc; oc = oc -> cdr) {
+		struct option_cache *opc = (struct option_cache *)(oc->car);
+	}
+	for (oc = head -> first; oc; oc = oc -> cdr) {
 		if (code ==
 		    ((struct option_cache *)(oc -> car)) -> option -> code) {
 			return (struct option_cache *)(oc -> car);
 		}
 	}
-
 	return (struct option_cache *)0;
 }
 
@@ -2274,7 +2392,7 @@ void do_packet (interface, packet, len, from_port, from, hfrom)
 			data_string_forget (&dp, MDL);
 		}
 	}
-		
+
 	if (decoded_packet -> packet_type)
 		dhcp (decoded_packet);
 	else
