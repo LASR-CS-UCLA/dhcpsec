@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.16 2003/07/31 21:46:21 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.17 2003/07/31 23:23:43 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -51,7 +51,7 @@ static char ocopyright[] =
 				ASN1_object_size(0, (LOCAL_KEY_BITS/8) + 1, V_ASN1_INTEGER) +   \
 				ASN1_object_size(0,                                             \
 						(ceil(log(KEY_EXP)/log(2)))/8 + 1, V_ASN1_INTEGER),             \
-				V_ASN1_SEQUENCE) \
+				V_ASN1_SEQUENCE)
 
 TIME cur_time;
 TIME default_lease_time = 43200; /* 12 hours... */
@@ -729,6 +729,64 @@ void dhcpack (packet)
 	struct option_cache *oc;
 	struct data_string ds;
 	int i;
+
+	// Authentication of DHCPACK packet
+	struct option_cache *auth_op;
+	struct data_string signature;
+	u_int8_t temp_hops, sig_flag;
+	struct in_addr temp_giaddr;
+	int retval, remlen, count, mark;
+
+	auth_op = lookup_option (&auth_universe, packet -> options, 
+				AUTH_AUTH_INFO);
+	memset (&signature, 0, sizeof signature);
+	if(auth_op)
+	{
+		evaluate_option_cache (&signature, packet, (struct lease *)0,
+				   (struct client_state *)0,
+				   packet -> options, (struct option_state *)0,
+				   &global_scope, auth_op, MDL);
+		temp_hops = (packet->raw)->hops;
+		temp_giaddr = (packet->raw)->giaddr;
+		(packet->raw)->hops = 0;
+		((packet->raw)->giaddr).s_addr = 0;
+		memcpy(&sig_flag, signature.data, 1);
+		remlen = signature.len;
+		count = 0;
+		mark = auth_option_mark + 6;
+		while(remlen > 0)
+		{
+			if(count == 0)
+			{
+				if(remlen > 255-11)
+					memset(((packet->raw)->options)+mark+11, 0, 255-11);
+				else
+					memset(((packet->raw)->options)+mark+11, 0, remlen);
+				remlen = remlen - (255 - 11);
+				mark = mark + 257;
+			}
+			else
+			{
+				if(remlen > 255)
+					memset(((packet->raw)->options)+mark, 0, 255);
+				else
+					memset(((packet->raw)->options)+mark, 0, remlen);
+				remlen = remlen - 255;
+				mark = mark + 257;
+			}
+			count = 1;
+		}
+		if(sig_flag)
+			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
+		else
+			retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
+		if(retval == 1)
+			log_info("DHCPACK authenticated\n");
+		else
+			log_info("Unauthorized DHCPACK attempt\n");
+		(packet->raw)->hops = temp_hops;
+		(packet->raw)->giaddr = temp_giaddr;
+	}
 	
 	/* If we're not receptive to an offer right now, or if the offer
 	   has an unrecognizable transaction id, then just drop it. */
@@ -1096,6 +1154,59 @@ void dhcpoffer (packet)
 #endif	
 
 	// Authentication of DHCPOFFER packet
+	struct option_cache *auth_op;
+	struct data_string signature;
+	u_int8_t temp_hops;
+	struct in_addr temp_giaddr;
+	int retval, remlen, count, mark;
+
+	auth_op = lookup_option (&auth_universe, packet -> options, 
+				AUTH_AUTH_INFO);
+	memset (&signature, 0, sizeof signature);
+	if(auth_op)
+	{
+		evaluate_option_cache (&signature, packet, (struct lease *)0,
+				   (struct client_state *)0,
+				   packet -> options, (struct option_state *)0,
+				   &global_scope, auth_op, MDL);
+		temp_hops = (packet->raw)->hops;
+		temp_giaddr = (packet->raw)->giaddr;
+		(packet->raw)->hops = 0;
+		((packet->raw)->giaddr).s_addr = 0;
+		remlen = signature.len;
+		count = 0;
+		mark = auth_option_mark + 6;
+		while(remlen > 0)
+		{
+			if(count == 0)
+			{
+				if(remlen > 255-11)
+					memset(((packet->raw)->options)+mark+11, 0, 255-11);
+				else
+					memset(((packet->raw)->options)+mark+11, 0, remlen);
+				remlen = remlen - (255 - 11);
+				mark = mark + 257;
+			}
+			else
+			{
+				if(remlen > 255)
+					memset(((packet->raw)->options)+mark, 0, 255);
+				else
+					memset(((packet->raw)->options)+mark, 0, remlen);
+				remlen = remlen - 255;
+				mark = mark + 257;
+			}
+			count = 1;
+		}
+		retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
+		if(retval == 1)
+			log_info("DHCOFFER authenticated\n");
+		else
+			log_info("Unauthorized DHCPOFFER attempt\n");
+		(packet->raw)->hops = temp_hops;
+		(packet->raw)->giaddr = temp_giaddr;
+	}
+
 	
 	/* Find a client state that matches the xid... */
 	for (client = ip -> client; client; client = client -> next)
@@ -1319,6 +1430,64 @@ void dhcpnak (packet)
 	struct interface_info *ip = packet -> interface;
 	struct client_state *client;
 
+	// Authentication of DHCPNAK packet
+	struct option_cache *auth_op;
+	struct data_string signature;
+	u_int8_t temp_hops, sig_flag;
+	struct in_addr temp_giaddr;
+	int retval, remlen, count, mark;
+
+	auth_op = lookup_option (&auth_universe, packet -> options, 
+				AUTH_AUTH_INFO);
+	memset (&signature, 0, sizeof signature);
+	if(auth_op)
+	{
+		evaluate_option_cache (&signature, packet, (struct lease *)0,
+				   (struct client_state *)0,
+				   packet -> options, (struct option_state *)0,
+				   &global_scope, auth_op, MDL);
+		temp_hops = (packet->raw)->hops;
+		temp_giaddr = (packet->raw)->giaddr;
+		(packet->raw)->hops = 0;
+		((packet->raw)->giaddr).s_addr = 0;
+		memcpy(&sig_flag, signature.data, 1);
+		remlen = signature.len;
+		count = 0;
+		mark = auth_option_mark + 6;
+		while(remlen > 0)
+		{
+			if(count == 0)
+			{
+				if(remlen > 255-11)
+					memset(((packet->raw)->options)+mark+11, 0, 255-11);
+				else
+					memset(((packet->raw)->options)+mark+11, 0, remlen);
+				remlen = remlen - (255 - 11);
+				mark = mark + 257;
+			}
+			else
+			{
+				if(remlen > 255)
+					memset(((packet->raw)->options)+mark, 0, 255);
+				else
+					memset(((packet->raw)->options)+mark, 0, remlen);
+				remlen = remlen - 255;
+				mark = mark + 257;
+			}
+			count = 1;
+		}
+		if(sig_flag)
+			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
+		else
+			retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
+		if(retval == 1)
+			log_info("DHCPNAK authenticated\n");
+		else
+			log_info("Unauthorized DHCPNAK attempt\n");
+		(packet->raw)->hops = temp_hops;
+		(packet->raw)->giaddr = temp_giaddr;
+	}
+	
 	/* Find a client state that matches the xid... */
 	for (client = ip -> client; client; client = client -> next)
 		if (client -> xid == packet -> raw -> xid)

@@ -43,10 +43,16 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.13 2003/07/31 22:09:23 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.14 2003/07/31 23:23:45 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
+#include <math.h>
+#define PUB_KEY_BYTES   ASN1_object_size (1,               \
+				ASN1_object_size(0, (LOCAL_KEY_BITS/8) + 1, V_ASN1_INTEGER) + \
+				ASN1_object_size(0, \
+						(ceil(log(KEY_EXP)/log(2)))/8 + 1, V_ASN1_INTEGER),             \
+				V_ASN1_SEQUENCE)
 
 int outstanding_pings;
 
@@ -2943,6 +2949,15 @@ void dhcp_reply (lease)
 	struct option_cache *oc;
 	char *s;
 
+	struct timeval rdf;
+	double rdf_counter;
+	u_int8_t temp_hops;
+	struct in_addr temp_giaddr;
+	int sign_retval;
+	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
+	//unsigned char discover = DHCPDISCOVER;
+	//struct client_lease *lease = client -> active;
+
 	if (!state)
 		log_fatal ("dhcp_reply was supplied lease with no state!");
 
@@ -3057,6 +3072,95 @@ void dhcp_reply (lease)
 	if (packet_length < BOOTP_MIN_LEN)
 		packet_length = BOOTP_MIN_LEN;
 
+	/* Code for signing the packet.
+	 * Authentication option as per RFC 3118
+	 */
+	if(state->offer == DHCPOFFER)
+	{
+	oc = (struct option_cache *)0;
+
+	/*make_client_options (client, lease, &discover, oc,
+			     ((client -> state == S_REQUESTING ||
+			       client -> state == S_REBOOTING)
+			      ? &lease -> address
+			      : (struct iaddr *)0),
+			     client -> config -> requested_options,
+			     &client -> sent_options);
+	*/
+	/* Create the authentication options as necessary */
+	*tmpbuf = 1;
+	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &state->options);
+	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &state->options);
+	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, 1, &state->options);
+	gettimeofday(&rdf, (struct timezone *)0);
+	free(tmpbuf);
+	tmpbuf = (unsigned char *)malloc(sizeof(double));
+	rdf_counter = rdf.tv_sec + rdf.tv_usec/1000000.0;
+	memcpy(tmpbuf,&rdf_counter,sizeof(double));
+	createandsetoption(&auth_universe, auth_options, 4, tmpbuf, sizeof(double), &state->options);
+
+	packet_length =
+		cons_options (state->packet, &raw,
+			      lease, (struct client_state *)0,
+			      1500,
+			      state->packet->options,
+			      state->options,
+			      &global_scope,
+			      0,
+			      0,
+			      0,
+			      (struct data_string *)0,
+			      (char *)0);
+
+	temp_hops = raw.hops;
+	temp_giaddr = raw.giaddr;
+	free(tmpbuf);
+	raw.hops = 0;
+	raw.giaddr.s_addr  = 0;
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &state->options);
+
+	packet_length =
+		cons_options (state->packet, &raw,
+			      lease, (struct client_state *)0,
+			      1500,
+			      state->packet->options,
+			      state->options,
+			      &global_scope,
+			      0,
+			      0,
+			      0,
+			      (struct data_string *)0,
+			      (char *)0);
+	
+	free(tmpbuf);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	sign_retval = sign_bytes_certify(&raw, tmpbuf, packet_length, local_key, shared_key);
+	if(sign_retval != -1)
+	{
+		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &state->options);
+		raw.hops = temp_hops;
+		raw.giaddr = temp_giaddr;
+	
+		packet_length =
+			cons_options (state->packet, &raw,
+				      lease, (struct client_state *)0,
+				      1500,
+				      state->packet->options,
+				      state->options,
+				      &global_scope,
+				      0,
+				      0,
+				      0,
+				      (struct data_string *)0,
+				      (char *)0);
+	
+	}
+	free(tmpbuf);
+	}
+	/* End of signing code */	
+	
 	/* If this was gatewayed, send it back to the gateway... */
 	if (raw.giaddr.s_addr) {
 		to.sin_addr = raw.giaddr;
