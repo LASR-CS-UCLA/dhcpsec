@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.22 2003/09/06 00:57:39 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.23 2003/09/06 01:03:54 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -2625,7 +2625,7 @@ void check_authentication_option(struct packet *packet, int *cl_state, char *mes
 			}
 			count = 1;
 		}
-		if(!strcmp(message,"DHCPREQUEST") || !strcmp(message,"DHCPACK") || !strcmp(message,"DHCPNAK"))
+		if(!strcmp(message,"DHCPREQUEST"))
 		{
 			if(sig_flag)
 				*cl_state = 0;
