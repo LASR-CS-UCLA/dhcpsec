@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.17 2003/07/31 23:23:43 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.18 2003/08/01 00:33:00 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1200,7 +1200,7 @@ void dhcpoffer (packet)
 		}
 		retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		if(retval == 1)
-			log_info("DHCOFFER authenticated\n");
+			log_info("DHCPOFFER authenticated\n");
 		else
 			log_info("Unauthorized DHCPOFFER attempt\n");
 		(packet->raw)->hops = temp_hops;

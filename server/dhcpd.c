@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhcpd.c,v 1.3 2003/07/31 21:46:26 vrama Exp $ Copyright 1995-2003 Internet Software Consortium.";
+"$Id: dhcpd.c,v 1.4 2003/08/01 00:29:03 vrama Exp $ Copyright 1995-2003 Internet Software Consortium.";
 #endif
 
   static char copyright[] =
@@ -239,18 +239,18 @@ int main (argc, argv, envp)
 
 	// Reading in public key (for only one client) from config file
 	unsigned char *keyp,*point;
-	FILE *fp = fopen("/etc/dhclient/dhcp.key.public.size","r");
+	FILE *fp = fopen("/etc/dhclient/dhcp.key.private.size","r");
 	long shared_key_size, local_key_size;
 	fscanf(fp,"%d",&shared_key_size);
 	fclose(fp);
-	fp = fopen("/etc/dhclient/dhcp.key.public","r");
+	fp = fopen("/etc/dhclient/dhcp.key.private","r");
 	keyp = OPENSSL_malloc(shared_key_size+1);
 	for(i=0;i<shared_key_size;i++)
 		fscanf(fp,"%c",keyp+i);
 	*(keyp+i) = '\0';
 	fclose(fp);
 	point = keyp;
-	shared_key = (RSA *)d2i_RSAPublicKey(NULL,&point,shared_key_size);
+	shared_key = (RSA *)d2i_RSAPrivateKey(NULL,&point,shared_key_size);
 	auth_option_mark = 0;
 
         fp = fopen("/etc/dhclient/local/dhcp.key.private.size","r");
