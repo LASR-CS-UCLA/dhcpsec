@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.19 2003/08/02 00:56:00 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.20 2003/09/03 23:30:46 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -3063,6 +3063,10 @@ void client_option_envadd (struct option_cache *oc,
 			char name [256];
 			if (dhcp_option_ev_name (name, sizeof name,
 						 oc -> option)) {
+				if(u == &auth_universe)
+					client_byte_array_envadd (es -> client,
+					      es -> prefix, name,
+						 data.data, data.len);
 				client_envadd (es -> client, es -> prefix,
 					       name, "%s",
 					       (pretty_print_option
@@ -3249,7 +3253,7 @@ void client_envadd (struct client_state *client,
 	va_start (list, fmt);
 	len = vsnprintf (spbuf, sizeof spbuf, fmt, list);
 	va_end (list);
-
+	
 	val = dmalloc (strlen (prefix) + strlen (name) + 1 /* = */ +
 		       len + sizeof *val, MDL);
 	if (!val)
@@ -3265,6 +3269,28 @@ void client_envadd (struct client_state *client,
 		va_end (list);
 	} else
 		strcpy (s, spbuf);
+	val -> next = client -> env;
+	client -> env = val;
+	client -> envc++;
+}
+
+void client_byte_array_envadd (struct client_state *client,
+		    const char *prefix, const char *name, const char *arr, int arrlen)
+{
+	char *s;
+	struct string_list *val;
+	
+	val = dmalloc (strlen (prefix) + strlen (name) + 1 +
+		       arrlen + sizeof *val, MDL);
+	if (!val)
+		return;
+	s = val -> string;
+	strcpy (s, prefix);
+	strcat (s, name);
+	s += strlen (s);
+	*s++ = '=';
+	memcpy (s, arr, arrlen + 1);
+	*(s + arrlen) = 0;
 	val -> next = client -> env;
 	client -> env = val;
 	client -> envc++;
