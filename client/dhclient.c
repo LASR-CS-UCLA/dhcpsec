@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.13 2003/07/30 21:16:26 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.14 2003/07/30 21:31:33 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1513,9 +1513,9 @@ void send_discover (cpp)
 	free(tmpbuf);
 	(client->packet).hops = 0;
 	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	memset(tmpbuf,0,3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
 
 	client -> packet_length =
 		cons_options ((struct packet *)0, &client -> packet,
@@ -1531,7 +1531,7 @@ void send_discover (cpp)
 			      client -> config -> vendor_space_name);
 	
 	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
 	sign_retval = sign_bytes_certify(&client -> packet, tmpbuf, client->packet_length, local_key, shared_key);
 	if(sign_retval != -1)
 	{
@@ -1861,9 +1861,9 @@ void send_request (cpp)
 	free(tmpbuf);
 	(client->packet).hops = 0;
 	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	memset(tmpbuf,0,3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
 
 	client -> packet_length =
 		cons_options ((struct packet *)0, &client -> packet,
@@ -1879,7 +1879,7 @@ void send_request (cpp)
 			      client -> config -> vendor_space_name);
 	
 	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
 	if(client -> state == S_REQUESTING)
 		sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
 	else
@@ -1998,9 +1998,9 @@ void send_decline (cpp)
 	free(tmpbuf);
 	(client->packet).hops = 0;
 	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	memset(tmpbuf,0,3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
 
 	client -> packet_length =
 		cons_options ((struct packet *)0, &client -> packet,
@@ -2016,7 +2016,7 @@ void send_decline (cpp)
 			      client -> config -> vendor_space_name);
 	
 	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
 	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
 	if(sign_retval != -1)
 	{
@@ -2143,9 +2143,9 @@ void send_release (cpp)
 	free(tmpbuf);
 	(client->packet).hops = 0;
 	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	memset(tmpbuf,0,3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
 
 	client -> packet_length =
 		cons_options ((struct packet *)0, &client -> packet,
@@ -2161,7 +2161,7 @@ void send_release (cpp)
 			      client -> config -> vendor_space_name);
 	
 	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
+	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
 	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
 	if(sign_retval != -1)
 	{
