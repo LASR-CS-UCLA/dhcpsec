@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.15 2003/07/30 22:40:19 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.16 2003/07/31 21:46:21 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -131,7 +131,7 @@ int main (argc, argv, envp)
 	*(keyp+i) = '\0';
 	fclose(fp);
 	point = keyp;
-	shared_key = (RSA *)d2i_RSAPrivateKey(NULL,&point,shared_key_size);;
+	shared_key = (RSA *)d2i_RSAPrivateKey(NULL,&point,shared_key_size);
 	free(keyp);
 	
 	fp = fopen("/etc/dhclient/local/dhcp.key.private.size","r");
@@ -144,7 +144,7 @@ int main (argc, argv, envp)
 	*(keyp+i) = '\0';
 	fclose(fp);
 	point = keyp;
-	local_key = (RSA *)d2i_RSAPrivateKey(NULL,&point,local_key_size);;
+	local_key = (RSA *)d2i_RSAPrivateKey(NULL,&point,local_key_size);
 
 	/* Make sure we have stdin, stdout and stderr. */
 	i = open ("/dev/null", O_RDWR);
@@ -1095,6 +1095,8 @@ void dhcpoffer (packet)
 	dump_packet (packet);
 #endif	
 
+	// Authentication of DHCPOFFER packet
+	
 	/* Find a client state that matches the xid... */
 	for (client = ip -> client; client; client = client -> next)
 		if (client -> xid == packet -> raw -> xid)

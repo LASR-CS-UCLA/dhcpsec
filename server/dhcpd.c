@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhcpd.c,v 1.2 2003/07/26 03:05:29 vrama Exp $ Copyright 1995-2003 Internet Software Consortium.";
+"$Id: dhcpd.c,v 1.3 2003/07/31 21:46:26 vrama Exp $ Copyright 1995-2003 Internet Software Consortium.";
 #endif
 
   static char copyright[] =
@@ -240,11 +240,11 @@ int main (argc, argv, envp)
 	// Reading in public key (for only one client) from config file
 	unsigned char *keyp,*point;
 	FILE *fp = fopen("/etc/dhclient/dhcp.key.public.size","r");
-	long shared_key_size;
+	long shared_key_size, local_key_size;
 	fscanf(fp,"%d",&shared_key_size);
 	fclose(fp);
 	fp = fopen("/etc/dhclient/dhcp.key.public","r");
-	keyp = OPENSSL_malloc(shared_key_size);
+	keyp = OPENSSL_malloc(shared_key_size+1);
 	for(i=0;i<shared_key_size;i++)
 		fscanf(fp,"%c",keyp+i);
 	*(keyp+i) = '\0';
@@ -252,6 +252,18 @@ int main (argc, argv, envp)
 	point = keyp;
 	shared_key = (RSA *)d2i_RSAPublicKey(NULL,&point,shared_key_size);
 	auth_option_mark = 0;
+
+        fp = fopen("/etc/dhclient/local/dhcp.key.private.size","r");
+        fscanf(fp,"%d",&local_key_size);
+        fclose(fp);
+        fp = fopen("/etc/dhclient/local/dhcp.key.private","r");
+        keyp = OPENSSL_malloc(local_key_size+1);
+        for(i=0;i<local_key_size;i++)
+                fscanf(fp,"%c",keyp+i);
+        *(keyp+i) = '\0';
+        fclose(fp);
+        point = keyp;
+        local_key = (RSA *)d2i_RSAPrivateKey(NULL,&point,local_key_size);
 	
 	/* Make sure we have stdin, stdout and stderr. */
 	status = open ("/dev/null", O_RDWR);
