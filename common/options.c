@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.21 2003/09/05 23:30:59 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.22 2003/09/06 00:57:39 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -2651,14 +2651,14 @@ void check_authentication_option(struct packet *packet, int *cl_state, char *mes
 			char str[50];
 			strcpy(str,message);
 			strcat(str," authenticated");
-			log_info("%s\n",str);
+			log_info("%s",str);
 		}
 		else
 		{
 			char str[50] = "Unauthorized ";
 			strcat(str,message);
 			strcat(str," attempt");
-			log_info("%s\n",str);
+			log_info("%s",str);
 		}
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;

@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.16 2003/09/05 21:28:50 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.17 2003/09/06 00:57:41 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -273,7 +273,7 @@ void dhcpdiscover (packet, ms_nulltp)
 	dhcp_failover_state_t *peer;
 #endif
 
-	check_authentication_option(packet, client_state, "DHCPDISCOVER");
+	check_authentication_option(packet, &client_state, "DHCPDISCOVER");
 	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops;
@@ -561,7 +561,7 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 	int have_server_identifier = 0;
 	int have_requested_addr = 0;
 
-	check_authentication_option(packet, client_state, "DHCPREQUEST");
+	check_authentication_option(packet, &client_state, "DHCPREQUEST");
 	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops, sig_flag;
@@ -888,7 +888,7 @@ void dhcprelease (packet, ms_nulltp)
 	char *s;
 	char msgbuf [1024]; /* XXX */
 
-	check_authentication_option(packet, client_state, "DHCPRELEASE");
+	check_authentication_option(packet, &client_state, "DHCPRELEASE");
 	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops;
@@ -1069,7 +1069,7 @@ void dhcpdecline (packet, ms_nulltp)
 	struct option_cache *oc;
 	struct data_string data;
 
-	check_authentication_option(packet, client_state, "DHCPDECLINE");
+	check_authentication_option(packet, &client_state, "DHCPDECLINE");
 	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops;
