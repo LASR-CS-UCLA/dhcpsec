@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.11 2003/07/28 22:07:00 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.12 2003/07/30 01:55:29 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -121,7 +121,7 @@ int main (argc, argv, envp)
 	/* Reading the shared key from some config file. */
 	unsigned char *keyp,*point;
 	FILE *fp = fopen("/etc/dhclient/dhcp.key.private.size","r");
-	long shared_key_size;
+	long shared_key_size, local_key_size;
 	fscanf(fp,"%d",&shared_key_size);
 	fclose(fp);
 	fp = fopen("/etc/dhclient/dhcp.key.private","r");
@@ -132,8 +132,20 @@ int main (argc, argv, envp)
 	fclose(fp);
 	point = keyp;
 	shared_key = (RSA *)d2i_RSAPrivateKey(NULL,&point,shared_key_size);;
+	free(keyp);
+	
+	fp = fopen("/etc/dhclient/local/dhcp.key.private.size","r");
+	fscanf(fp,"%d",&local_key_size);
+	fclose(fp);
+	fp = fopen("/etc/dhclient/local/dhcp.key.private","r");
+	keyp = OPENSSL_malloc(local_key_size+1);
+	for(i=0;i<local_key_size;i++)
+		fscanf(fp,"%c",keyp+i);
+	*(keyp+i) = '\0';
+	fclose(fp);
+	point = keyp;
+	local_key = (RSA *)d2i_RSAPrivateKey(NULL,&point,local_key_size);;
 
-	 
 	/* Make sure we have stdin, stdout and stderr. */
 	i = open ("/dev/null", O_RDWR);
 	if (i == 0)
@@ -1520,7 +1532,7 @@ void send_discover (cpp)
 	
 	free(tmpbuf);
 	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, shared_key);
+	sign_retval = sign_bytes_certify(&client -> packet, tmpbuf, client->packet_length, local_key, shared_key);
 	if(sign_retval != -1)
 	{
 		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
@@ -1868,7 +1880,7 @@ void send_request (cpp)
 	
 	free(tmpbuf);
 	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, shared_key);
+	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
 	if(sign_retval != -1)
 	{
 		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
@@ -2002,7 +2014,7 @@ void send_decline (cpp)
 	
 	free(tmpbuf);
 	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, shared_key);
+	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
 	if(sign_retval != -1)
 	{
 		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
@@ -2147,7 +2159,7 @@ void send_release (cpp)
 	
 	free(tmpbuf);
 	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, shared_key);
+	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
 	if(sign_retval != -1)
 	{
 		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);

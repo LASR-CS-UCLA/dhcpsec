@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.6 2003/07/29 20:16:10 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.7 2003/07/30 01:55:43 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -291,7 +291,7 @@ void dhcpdiscover (packet, ms_nulltp)
 		}
 		else
 			memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
-		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, shared_key);
+		retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		if(retval == 1)
 			log_info("DHCDISCOVER authenticated\n");
 		else
@@ -560,7 +560,7 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 		}
 		else
 			memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
-		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, shared_key);
+		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
 		if(retval == 1)
 			log_info("DHCPREQUEST authenticated\n");
 		else
@@ -860,7 +860,7 @@ void dhcprelease (packet, ms_nulltp)
 		}
 		else
 			memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
-		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, shared_key);
+		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
 		if(retval == 1)
 			log_info("DHCPRELEASE authenticated\n");
 		else
@@ -1022,7 +1022,7 @@ void dhcpdecline (packet, ms_nulltp)
 		}
 		else
 			memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
-		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, shared_key);
+		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
 		if(retval == 1)
 			log_info("DHCPDECLINE authenticated\n");
 		else

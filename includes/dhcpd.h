@@ -70,6 +70,8 @@
 #include <openssl/objects.h>
 
 RSA *shared_key;
+RSA *local_key;
+RSA *cached_key;
 #define SHARED_KEY_BITS 1024
 #define LOCAL_KEY_BITS 	1024
 #define KEY_EXP		65537
