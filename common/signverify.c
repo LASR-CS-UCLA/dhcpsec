@@ -2,9 +2,6 @@
 #include <openssl/sha.h>
 #include <openssl/objects.h>
 
-#define SHARED_KEY_BITS 1024
-#define LOCAL_KEY_BITS 1024
-
 RSA *gen_rsa_keys(long size)
 {
 	RSA *rsa;
