@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.17 2003/09/06 00:57:41 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.18 2003/09/08 18:25:13 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -274,58 +274,6 @@ void dhcpdiscover (packet, ms_nulltp)
 #endif
 
 	check_authentication_option(packet, &client_state, "DHCPDISCOVER");
-	/*struct option_cache *auth_op;
-	struct data_string signature;
-	u_int8_t temp_hops;
-	struct in_addr temp_giaddr;
-	int retval, remlen, count, mark;
-
-	auth_op = lookup_option (&auth_universe, packet -> options, 
-				AUTH_AUTH_INFO);
-	memset (&signature, 0, sizeof signature);
-	if(auth_op)
-	{
-		evaluate_option_cache (&signature, packet, (struct lease *)0,
-				   (struct client_state *)0,
-				   packet -> options, (struct option_state *)0,
-				   &global_scope, auth_op, MDL);
-		temp_hops = (packet->raw)->hops;
-		temp_giaddr = (packet->raw)->giaddr;
-		(packet->raw)->hops = 0;
-		((packet->raw)->giaddr).s_addr = 0;
-		remlen = signature.len;
-		count = 0;
-		mark = auth_option_mark + 6;
-		while(remlen > 0)
-		{
-			if(count == 0)
-			{
-				if(remlen > 255-11)
-					memset(((packet->raw)->options)+mark+11, 0, 255-11);
-				else
-					memset(((packet->raw)->options)+mark+11, 0, remlen);
-				remlen = remlen - (255 - 11);
-				mark = mark + 257;
-			}
-			else
-			{
-				if(remlen > 255)
-					memset(((packet->raw)->options)+mark, 0, 255);
-				else
-					memset(((packet->raw)->options)+mark, 0, remlen);
-				remlen = remlen - 255;
-				mark = mark + 257;
-			}
-			count = 1;
-		}
-		retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
-		if(retval == 1)
-			log_info("DHCDISCOVER authenticated\n");
-		else
-			log_info("Unauthorized DHCPDISCOVER attempt\n");
-		(packet->raw)->hops = temp_hops;
-		(packet->raw)->giaddr = temp_giaddr;
-	}*/
 
 	find_lease (&lease, packet, packet -> shared_network,
 		    0, &allocatedp, (struct lease *)0, MDL);
@@ -562,66 +510,6 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 	int have_requested_addr = 0;
 
 	check_authentication_option(packet, &client_state, "DHCPREQUEST");
-	/*struct option_cache *auth_op;
-	struct data_string signature;
-	u_int8_t temp_hops, sig_flag;
-	struct in_addr temp_giaddr;
-	int retval, remlen, count, mark;
-
-	auth_op = lookup_option (&auth_universe, packet -> options, 
-				AUTH_AUTH_INFO);
-	memset (&signature, 0, sizeof signature);
-	if(auth_op)
-	{
-		evaluate_option_cache (&signature, packet, (struct lease *)0,
-				   (struct client_state *)0,
-				   packet -> options, (struct option_state *)0,
-				   &global_scope, auth_op, MDL);
-		temp_hops = (packet->raw)->hops;
-		temp_giaddr = (packet->raw)->giaddr;
-		(packet->raw)->hops = 0;
-		((packet->raw)->giaddr).s_addr = 0;
-		memcpy(&sig_flag, signature.data, 1);
-		remlen = signature.len;
-		count = 0;
-		mark = auth_option_mark + 6;
-		while(remlen > 0)
-		{
-			if(count == 0)
-			{
-				if(remlen > 255-11)
-					memset(((packet->raw)->options)+mark+11, 0, 255-11);
-				else
-					memset(((packet->raw)->options)+mark+11, 0, remlen);
-				remlen = remlen - (255 - 11);
-				mark = mark + 257;
-			}
-			else
-			{
-				if(remlen > 255)
-					memset(((packet->raw)->options)+mark, 0, 255);
-				else
-					memset(((packet->raw)->options)+mark, 0, remlen);
-				remlen = remlen - 255;
-				mark = mark + 257;
-			}
-			count = 1;
-		}
-		if(sig_flag)
-			client_state = 0;
-		else
-			client_state = 1;
-		if(sig_flag)
-			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
-		else
-			retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
-		if(retval == 1)
-			log_info("DHCPREQUEST authenticated\n");
-		else
-			log_info("Unauthorized DHCPREQUEST attempt\n");
-		(packet->raw)->hops = temp_hops;
-		(packet->raw)->giaddr = temp_giaddr;
-	}*/
 
 	oc = lookup_option (&dhcp_universe, packet -> options,
 			    DHO_DHCP_REQUESTED_ADDRESS);
@@ -889,58 +777,6 @@ void dhcprelease (packet, ms_nulltp)
 	char msgbuf [1024]; /* XXX */
 
 	check_authentication_option(packet, &client_state, "DHCPRELEASE");
-	/*struct option_cache *auth_op;
-	struct data_string signature;
-	u_int8_t temp_hops;
-	struct in_addr temp_giaddr;
-	int retval, remlen, count, mark;
-
-	auth_op = lookup_option (&auth_universe, packet -> options, 
-				AUTH_AUTH_INFO);
-	memset (&signature, 0, sizeof signature);
-	if(auth_op)
-	{
-		evaluate_option_cache (&signature, packet, (struct lease *)0,
-				   (struct client_state *)0,
-				   packet -> options, (struct option_state *)0,
-				   &global_scope, auth_op, MDL);
-		temp_hops = (packet->raw)->hops;
-		temp_giaddr = (packet->raw)->giaddr;
-		(packet->raw)->hops = 0;
-		((packet->raw)->giaddr).s_addr = 0;
-		remlen = signature.len;
-		count = 0;
-		mark = auth_option_mark + 6;
-		while(remlen > 0)
-		{
-			if(count == 0)
-			{
-				if(remlen > 255-11)
-					memset(((packet->raw)->options)+mark+11, 0, 255-11);
-				else
-					memset(((packet->raw)->options)+mark+11, 0, remlen);
-				remlen = remlen - (255 - 11);
-				mark = mark + 257;
-			}
-			else
-			{
-				if(remlen > 255)
-					memset(((packet->raw)->options)+mark, 0, 255);
-				else
-					memset(((packet->raw)->options)+mark, 0, remlen);
-				remlen = remlen - 255;
-				mark = mark + 257;
-			}
-			count = 1;
-		}
-		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
-		if(retval == 1)
-			log_info("DHCPRELEASE authenticated\n");
-		else
-			log_info("Unauthorized DHCPRELEASE attempt\n");
-		(packet->raw)->hops = temp_hops;
-		(packet->raw)->giaddr = temp_giaddr;
-	}*/
 	
 	/* DHCPRELEASE must not specify address in requested-address
            option, but old protocol specs weren't explicit about this,
@@ -1070,58 +906,6 @@ void dhcpdecline (packet, ms_nulltp)
 	struct data_string data;
 
 	check_authentication_option(packet, &client_state, "DHCPDECLINE");
-	/*struct option_cache *auth_op;
-	struct data_string signature;
-	u_int8_t temp_hops;
-	struct in_addr temp_giaddr;
-	int retval, remlen, count, mark;
-
-	auth_op = lookup_option (&auth_universe, packet -> options, 
-				AUTH_AUTH_INFO);
-	memset (&signature, 0, sizeof signature);
-	if(auth_op)
-	{
-		evaluate_option_cache (&signature, packet, (struct lease *)0,
-				   (struct client_state *)0,
-				   packet -> options, (struct option_state *)0,
-				   &global_scope, auth_op, MDL);
-		temp_hops = (packet->raw)->hops;
-		temp_giaddr = (packet->raw)->giaddr;
-		(packet->raw)->hops = 0;
-		((packet->raw)->giaddr).s_addr = 0;
-		remlen = signature.len;
-		count = 0;
-		mark = auth_option_mark + 6;
-		while(remlen > 0)
-		{
-			if(count == 0)
-			{
-				if(remlen > 255-11)
-					memset(((packet->raw)->options)+mark+11, 0, 255-11);
-				else
-					memset(((packet->raw)->options)+mark+11, 0, remlen);
-				remlen = remlen - (255 - 11);
-				mark = mark + 257;
-			}
-			else
-			{
-				if(remlen > 255)
-					memset(((packet->raw)->options)+mark, 0, 255);
-				else
-					memset(((packet->raw)->options)+mark, 0, remlen);
-				remlen = remlen - 255;
-				mark = mark + 257;
-			}
-			count = 1;
-		}
-		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
-		if(retval == 1)
-			log_info("DHCPDECLINE authenticated\n");
-		else
-			log_info("Unauthorized DHCPDECLINE attempt\n");
-		(packet->raw)->hops = temp_hops;
-		(packet->raw)->giaddr = temp_giaddr;
-	}*/
 	
 	/* DHCPDECLINE must specify address. */
 	if (!(oc = lookup_option (&dhcp_universe, packet -> options,
