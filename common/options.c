@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.23 2003/09/06 01:03:54 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.24 2003/11/13 01:31:20 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -167,7 +167,7 @@ int parse_option_buffer (options, buffer, length, universe)
 		/* All :other fields (except end, see above) have a
 		   one-byte length. */
 		len = buffer [offset + 1];
-
+		
 		/* If the length is outrageous, the options are bad. */
 		if (offset + len + 2 > length) {
 		      bogus:
@@ -2662,5 +2662,12 @@ void check_authentication_option(struct packet *packet, int *cl_state, char *mes
 		}
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
+	}
+	else
+	{
+		char str[50] = "Unauthorized ";
+		strcat(str,message);
+		strcat(str," attempt");
+		log_info("%s",str);
 	}
 }

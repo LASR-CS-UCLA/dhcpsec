@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.23 2003/09/08 18:25:10 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.24 2003/11/13 01:31:17 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -730,6 +730,26 @@ void dhcpack (packet)
 	struct data_string ds;
 	int i;
 
+	// RAMA -- Just testing
+	{
+			struct option_cache *auth_op;
+			struct data_string signature;
+			int i;
+			auth_op = lookup_option (&dhcp_universe, packet -> options,
+					DHO_DHCP_PARAMETER_REQUEST_LIST);
+			if(auth_op)
+			{
+				memset (&signature, 0, sizeof signature);
+				evaluate_option_cache (&signature, packet, (struct lease *)0,
+				(struct client_state *)0,
+				packet -> options, (struct option_state *)0,
+				&global_scope, auth_op, MDL);
+				for(i=0;i<signature.len;i++)
+					log_info("Parameter: %d",signature.data[i]);
+			}
+	}
+	// RAMA -- Finished testing
+	
 	// Authentication of DHCPACK packet
 	check_authentication_option(packet, NULL, "DHCPACK"); 
 	
@@ -1098,6 +1118,26 @@ void dhcpoffer (packet)
 	dump_packet (packet);
 #endif	
 
+	// RAMA -- Just testing
+	{
+			struct option_cache *auth_op;
+			struct data_string signature;
+			auth_op = lookup_option (&dhcp_universe, packet -> options,
+							DHO_DOMAIN_NAME);
+			if(auth_op)
+			{
+				memset (&signature, 0, sizeof signature);
+				if(signature.buffer)
+					log_info("Non-null pointer");
+				evaluate_option_cache (&signature, packet, (struct lease *)0,
+									(struct client_state *)0,
+									packet -> options, (struct option_state *)0,
+									&global_scope, auth_op, MDL);
+			}
+			log_info("Domain name sent by server = %s",signature.data);
+	}
+	// RAMA -- Finished testing
+	
 	// Authentication of DHCPOFFER packet
 	check_authentication_option(packet, NULL, "DHCPOFFER"); 
 	
