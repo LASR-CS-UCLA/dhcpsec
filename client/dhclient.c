@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.21 2003/09/03 23:34:24 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.22 2003/09/05 21:28:44 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -731,7 +731,8 @@ void dhcpack (packet)
 	int i;
 
 	// Authentication of DHCPACK packet
-	struct option_cache *auth_op;
+	check_authentication_option(packet, NULL, "DHCPACK"); 
+	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops, sig_flag;
 	struct in_addr temp_giaddr;
@@ -786,7 +787,7 @@ void dhcpack (packet)
 			log_info("Unauthorized DHCPACK attempt");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
-	}
+	}*/
 	
 	/* If we're not receptive to an offer right now, or if the offer
 	   has an unrecognizable transaction id, then just drop it. */
@@ -1154,7 +1155,8 @@ void dhcpoffer (packet)
 #endif	
 
 	// Authentication of DHCPOFFER packet
-	struct option_cache *auth_op;
+	check_authentication_option(packet, NULL, "DHCPOFFER"); 
+	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops;
 	struct in_addr temp_giaddr;
@@ -1205,7 +1207,7 @@ void dhcpoffer (packet)
 			log_info("Unauthorized DHCPOFFER attempt");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
-	}
+	}*/
 
 	
 	/* Find a client state that matches the xid... */
@@ -1431,7 +1433,8 @@ void dhcpnak (packet)
 	struct client_state *client;
 
 	// Authentication of DHCPNAK packet
-	struct option_cache *auth_op;
+	check_authentication_option(packet, NULL, "DHCPNAK"); 
+	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops, sig_flag;
 	struct in_addr temp_giaddr;
@@ -1486,7 +1489,7 @@ void dhcpnak (packet)
 			log_info("Unauthorized DHCPNAK attempt");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
-	}
+	}*/
 	
 	/* Find a client state that matches the xid... */
 	for (client = ip -> client; client; client = client -> next)
@@ -1548,16 +1551,6 @@ void send_discover (cpp)
 	int interval;
 	int increase = 1;
 
-	struct timeval rdf;
-	double rdf_counter;
-	u_int8_t temp_hops;
-	struct in_addr temp_giaddr;
-	int sign_retval,i;
-	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
-	unsigned char discover = DHCPDISCOVER;
-	struct option_cache *oc;
-	struct client_lease *lease = client -> active;
-	
 	/* Figure out how long it's been since we started transmitting. */
 	interval = cur_time - client -> first_sending;
 
@@ -1640,93 +1633,8 @@ void send_discover (cpp)
 	      inet_ntoa (sockaddr_broadcast.sin_addr),
 	      ntohs (sockaddr_broadcast.sin_port), (long)(client -> interval));
 
-	/* Code for signing the packet.
-	 * Authentication option as per RFC 3118
-	 */
+	add_authentication_option(client, make_client_options, DHCPDISCOVER);
 
-	oc = (struct option_cache *)0;
-
-	make_client_options (client, lease, &discover, oc,
-			     ((client -> state == S_REQUESTING ||
-			       client -> state == S_REBOOTING)
-			      ? &lease -> address
-			      : (struct iaddr *)0),
-			     client -> config -> requested_options,
-			     &client -> sent_options);
-
-	/* Create the authentication options as necessary */
-	*tmpbuf = 1;
-	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, 1, &client->sent_options);
-	gettimeofday(&rdf, (struct timezone *)0);
-	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(sizeof(double));
-	rdf_counter = rdf.tv_sec + rdf.tv_usec/1000000.0;
-	memcpy(tmpbuf,&rdf_counter,sizeof(double));
-	createandsetoption(&auth_universe, auth_options, 4, tmpbuf, sizeof(double), &client->sent_options);
-
-	client -> packet_length =
-		cons_options ((struct packet *)0, &client -> packet,
-			      (struct lease *)0, client,
-			      1500,
-			      (struct option_state *)0,
-			      client -> sent_options,
-			      &global_scope,
-			      0,
-			      0,
-			      0,
-			      (struct data_string *)0,
-			      client -> config -> vendor_space_name);
-
-	temp_hops = (client->packet).hops;
-	temp_giaddr = (client->packet).giaddr;
-	free(tmpbuf);
-	(client->packet).hops = 0;
-	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
-
-	client -> packet_length =
-		cons_options ((struct packet *)0, &client -> packet,
-			      (struct lease *)0, client,
-			      1500,
-			      (struct option_state *)0,
-			      client -> sent_options,
-			      &global_scope,
-			      0,
-			      0,
-			      0,
-			      (struct data_string *)0,
-			      client -> config -> vendor_space_name);
-	
-	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-	sign_retval = sign_bytes_certify(&client -> packet, tmpbuf, client->packet_length, local_key, shared_key);
-	if(sign_retval != -1)
-	{
-		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
-		(client->packet).hops = temp_hops;
-		(client->packet).giaddr = temp_giaddr;
-	
-		client -> packet_length =
-			cons_options ((struct packet *)0, &client -> packet,
-				      (struct lease *)0, client,
-					      1500,
-				      (struct option_state *)0,
-				      client -> sent_options,
-				      &global_scope,
-				      0,
-				      0,
-				      0,
-				      (struct data_string *)0,
-				      client -> config -> vendor_space_name);
-	
-	}
-	free(tmpbuf);
-
-	/* End of signing code */
 	
 	/* Send out a packet. */
 	result = send_packet (client -> interface, (struct packet *)0,
@@ -1857,17 +1765,6 @@ void send_request (cpp)
 	struct sockaddr_in destination;
 	struct in_addr from;
 
-	struct timeval rdf;
-	double rdf_counter;
-	u_int8_t temp_hops;
-	struct in_addr temp_giaddr;
-	int sign_retval,i;
-	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
-	unsigned char request = DHCPREQUEST;
-	char rdfc[50];
-	struct option_cache *oc;
-	struct client_lease *lease = client -> active;
-	
 	/* Figure out how long it's been since we started transmitting. */
 	interval = cur_time - client -> first_sending;
 
@@ -1991,107 +1888,7 @@ void send_request (cpp)
 	      inet_ntoa (destination.sin_addr),
 	      ntohs (destination.sin_port));
 
-	/* Code for signing the packet.
-	 * Authentication option as per RFC 3118
-	 */
-
-	oc = (struct option_cache *)0;
-
-	make_client_options (client, lease, &request, oc,
-			     &client -> requested_address,
-			     client -> config -> requested_options,
-			     &client -> sent_options);
-
-	/* Create the authentication options as necessary */
-	*tmpbuf = 1;
-	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, 1, &client->sent_options);
-	gettimeofday(&rdf, (struct timezone *)0);
-	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(sizeof(double));
-	rdf_counter = rdf.tv_sec + rdf.tv_usec/1000000.0;
-	memcpy(tmpbuf,&rdf_counter,sizeof(double));
-	createandsetoption(&auth_universe, auth_options, 4, tmpbuf, sizeof(double), &client->sent_options);
-
-	client -> packet_length =
-		cons_options ((struct packet *)0, &client -> packet,
-			      (struct lease *)0, client,
-			      1500,
-			      (struct option_state *)0,
-			      client -> sent_options,
-			      &global_scope,
-			      0,
-			      0,
-			      0,
-			      (struct data_string *)0,
-			      client -> config -> vendor_space_name);
-
-	temp_hops = (client->packet).hops;
-	temp_giaddr = (client->packet).giaddr;
-	free(tmpbuf);
-	(client->packet).hops = 0;
-	((client->packet).giaddr).s_addr  = 0;
-	if(client -> state == S_REQUESTING)
-	{
-		tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
-		memset(tmpbuf,0,1+sizeof(int)+LOCAL_KEY_BITS/8);
-		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+sizeof(int)+LOCAL_KEY_BITS/8, &client->sent_options);
-	}
-	else
-	{
-		tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-		memset(tmpbuf,0,1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8, &client->sent_options);
-	}
-
-	client -> packet_length =
-		cons_options ((struct packet *)0, &client -> packet,
-			      (struct lease *)0, client,
-			      1500,
-			      (struct option_state *)0,
-			      client -> sent_options,
-			      &global_scope,
-			      0,
-			      0,
-			      0,
-			      (struct data_string *)0,
-			      client -> config -> vendor_space_name);
-	
-	free(tmpbuf);
-	if(client -> state == S_REQUESTING)
-	{
-		tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
-		sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
-	}
-	else
-	{
-		tmpbuf = (unsigned char *)malloc(1+3*sizeof(int)+PUB_KEY_BYTES+LOCAL_KEY_BITS/8+SHARED_KEY_BITS/8);
-		sign_retval = sign_bytes_certify(&client -> packet, tmpbuf, client->packet_length, local_key, shared_key);
-	}
-	if(sign_retval != -1)
-	{
-		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
-		(client->packet).hops = temp_hops;
-		(client->packet).giaddr = temp_giaddr;
-	
-		client -> packet_length =
-			cons_options ((struct packet *)0, &client -> packet,
-				      (struct lease *)0, client,
-					      1500,
-				      (struct option_state *)0,
-				      client -> sent_options,
-				      &global_scope,
-				      0,
-				      0,
-				      0,
-				      (struct data_string *)0,
-				      client -> config -> vendor_space_name);
-	
-	}
-	free(tmpbuf);
-	
-	/* End of signing code */
+	add_authentication_option(client, make_client_options, DHCPREQUEST);
 	
 	if (destination.sin_addr.s_addr != INADDR_BROADCAST &&
 	    fallback_interface)
@@ -2120,112 +1917,12 @@ void send_decline (cpp)
 
 	int result;
 
-	struct timeval rdf;
-	double rdf_counter;
-	u_int8_t temp_hops;
-	struct in_addr temp_giaddr;
-	int sign_retval,i;
-	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
-	unsigned char decline = DHCPDECLINE;
-	struct option_cache *oc;
-	struct client_lease *lease = client -> active;
-	
 	log_info ("DHCPDECLINE on %s to %s port %d",
 	      client -> name ? client -> name : client -> interface -> name,
 	      inet_ntoa (sockaddr_broadcast.sin_addr),
 	      ntohs (sockaddr_broadcast.sin_port));
 
-	/* Code for signing the packet.
-	 * Authentication option as per RFC 3118
-	 */
-
-	if (client -> state == S_REQUESTING)
-		oc = lookup_option (&dhcp_universe, lease -> options,
-				    DHO_DHCP_SERVER_IDENTIFIER);
-	else
-		oc = (struct option_cache *)0;
-
-	make_client_options (client, lease, &decline, oc,
-			     ((client -> state == S_REQUESTING ||
-			       client -> state == S_REBOOTING)
-			      ? &lease -> address
-			      : (struct iaddr *)0),
-			     client -> config -> requested_options,
-			     &client -> sent_options);
-
-	/* Create the authentication options as necessary */
-	*tmpbuf = 1;
-	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, 1, &client->sent_options);
-	gettimeofday(&rdf, (struct timezone *)0);
-	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(sizeof(double));
-	rdf_counter = rdf.tv_sec + rdf.tv_usec/1000000.0;
-	memcpy(tmpbuf,&rdf_counter,sizeof(double));
-	createandsetoption(&auth_universe, auth_options, 4, tmpbuf, sizeof(double), &client->sent_options);
-
-	client -> packet_length =
-		cons_options ((struct packet *)0, &client -> packet,
-			      (struct lease *)0, client,
-			      1500,
-			      (struct option_state *)0,
-			      client -> sent_options,
-			      &global_scope,
-			      0,
-			      0,
-			      0,
-			      (struct data_string *)0,
-			      client -> config -> vendor_space_name);
-
-	temp_hops = (client->packet).hops;
-	temp_giaddr = (client->packet).giaddr;
-	free(tmpbuf);
-	(client->packet).hops = 0;
-	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
-	memset(tmpbuf,0,1+sizeof(int)+LOCAL_KEY_BITS/8);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+sizeof(int)+LOCAL_KEY_BITS/8, &client->sent_options);
-
-	client -> packet_length =
-		cons_options ((struct packet *)0, &client -> packet,
-			      (struct lease *)0, client,
-			      1500,
-			      (struct option_state *)0,
-			      client -> sent_options,
-			      &global_scope,
-			      0,
-			      0,
-			      0,
-			      (struct data_string *)0,
-			      client -> config -> vendor_space_name);
-	
-	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
-	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
-	if(sign_retval != -1)
-	{
-		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
-		(client->packet).hops = temp_hops;
-		(client->packet).giaddr = temp_giaddr;
-	
-		client -> packet_length =
-			cons_options ((struct packet *)0, &client -> packet,
-				      (struct lease *)0, client,
-					      1500,
-				      (struct option_state *)0,
-				      client -> sent_options,
-				      &global_scope,
-				      0,
-				      0,
-				      0,
-				      (struct data_string *)0,
-				      client -> config -> vendor_space_name);
-	
-	}
-	free(tmpbuf);
-
-	/* End of signing code */
+	add_authentication_option(client, make_client_options, DHCPDECLINE);
 	
 	/* Send out a packet. */
 	result = send_packet (client -> interface, (struct packet *)0,
@@ -2244,16 +1941,6 @@ void send_release (cpp)
 	struct sockaddr_in destination;
 	struct in_addr from;
 
-	struct timeval rdf;
-	double rdf_counter;
-	u_int8_t temp_hops;
-	struct in_addr temp_giaddr;
-	int sign_retval,i;
-	unsigned char *tmpbuf = dmalloc(sizeof(char), MDL);
-	unsigned char release = DHCPRELEASE;
-	struct option_cache *oc;
-	struct client_lease *lease = client -> active;
-	
 	memcpy (&from, client -> active -> address.iabuf,
 		sizeof from);
 	memcpy (&destination.sin_addr.s_addr,
@@ -2280,97 +1967,7 @@ void send_release (cpp)
 	      inet_ntoa (destination.sin_addr),
 	      ntohs (destination.sin_port));
 
-	/* Code for signing the packet.
-	 * Authentication option as per RFC 3118
-	 */
-
-	if (client -> state == S_REQUESTING)
-		oc = lookup_option (&dhcp_universe, lease -> options,
-				    DHO_DHCP_SERVER_IDENTIFIER);
-	else
-		oc = (struct option_cache *)0;
-
-	make_client_options (client, lease, &release, oc,
-			     ((client -> state == S_REQUESTING ||
-			       client -> state == S_REBOOTING)
-			      ? &lease -> address
-			      : (struct iaddr *)0),
-			     client -> config -> requested_options,
-			     &client -> sent_options);
-
-	/* Create the authentication options as necessary */
-	*tmpbuf = 1;
-	createandsetoption(&auth_universe, auth_options, 1, tmpbuf, 1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 2, tmpbuf, 1, &client->sent_options);
-	createandsetoption(&auth_universe, auth_options, 3, tmpbuf, 1, &client->sent_options);
-	gettimeofday(&rdf, (struct timezone *)0);
-	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(sizeof(double));
-	rdf_counter = rdf.tv_sec + rdf.tv_usec/1000000.0;
-	memcpy(tmpbuf,&rdf_counter,sizeof(double));
-	createandsetoption(&auth_universe, auth_options, 4, tmpbuf, sizeof(double), &client->sent_options);
-
-	client -> packet_length =
-		cons_options ((struct packet *)0, &client -> packet,
-			      (struct lease *)0, client,
-			      1500,
-			      (struct option_state *)0,
-			      client -> sent_options,
-			      &global_scope,
-			      0,
-			      0,
-			      0,
-			      (struct data_string *)0,
-			      client -> config -> vendor_space_name);
-
-	temp_hops = (client->packet).hops;
-	temp_giaddr = (client->packet).giaddr;
-	free(tmpbuf);
-	(client->packet).hops = 0;
-	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
-	memset(tmpbuf,0,1+sizeof(int)+LOCAL_KEY_BITS/8);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 1+sizeof(int)+LOCAL_KEY_BITS/8, &client->sent_options);
-
-	client -> packet_length =
-		cons_options ((struct packet *)0, &client -> packet,
-			      (struct lease *)0, client,
-			      1500,
-			      (struct option_state *)0,
-			      client -> sent_options,
-			      &global_scope,
-			      0,
-			      0,
-			      0,
-			      (struct data_string *)0,
-			      client -> config -> vendor_space_name);
-	
-	free(tmpbuf);
-	tmpbuf = (unsigned char *)malloc(1+sizeof(int)+LOCAL_KEY_BITS/8);
-	sign_retval = sign_bytes(&client -> packet, tmpbuf, client->packet_length, local_key);
-	if(sign_retval != -1)
-	{
-		createandsetoption(&auth_universe, auth_options, 5, tmpbuf, sign_retval, &client->sent_options);
-		(client->packet).hops = temp_hops;
-		(client->packet).giaddr = temp_giaddr;
-	
-		client -> packet_length =
-			cons_options ((struct packet *)0, &client -> packet,
-				      (struct lease *)0, client,
-					      1500,
-				      (struct option_state *)0,
-				      client -> sent_options,
-				      &global_scope,
-				      0,
-				      0,
-				      0,
-				      (struct data_string *)0,
-				      client -> config -> vendor_space_name);
-	
-	}
-	free(tmpbuf);
-	
-	/* End of signing code */
+	add_authentication_option(client, make_client_options, DHCPRELEASE);
 	
 	if (fallback_interface)
 		result = send_packet (fallback_interface,
@@ -3067,7 +2664,8 @@ void client_option_envadd (struct option_cache *oc,
 					client_byte_array_envadd (es -> client,
 					      es -> prefix, name,
 						 data.data, data.len);
-				client_envadd (es -> client, es -> prefix,
+				else
+					client_envadd (es -> client, es -> prefix,
 					       name, "%s",
 					       (pretty_print_option
 						(oc -> option,

@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.15 2003/08/01 20:42:49 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.16 2003/09/05 21:28:50 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -273,7 +273,8 @@ void dhcpdiscover (packet, ms_nulltp)
 	dhcp_failover_state_t *peer;
 #endif
 
-	struct option_cache *auth_op;
+	check_authentication_option(packet, client_state, "DHCPDISCOVER");
+	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops;
 	struct in_addr temp_giaddr;
@@ -324,7 +325,7 @@ void dhcpdiscover (packet, ms_nulltp)
 			log_info("Unauthorized DHCPDISCOVER attempt\n");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
-	}
+	}*/
 
 	find_lease (&lease, packet, packet -> shared_network,
 		    0, &allocatedp, (struct lease *)0, MDL);
@@ -560,7 +561,8 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 	int have_server_identifier = 0;
 	int have_requested_addr = 0;
 
-	struct option_cache *auth_op;
+	check_authentication_option(packet, client_state, "DHCPREQUEST");
+	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops, sig_flag;
 	struct in_addr temp_giaddr;
@@ -619,7 +621,7 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 			log_info("Unauthorized DHCPREQUEST attempt\n");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
-	}
+	}*/
 
 	oc = lookup_option (&dhcp_universe, packet -> options,
 			    DHO_DHCP_REQUESTED_ADDRESS);
@@ -886,7 +888,8 @@ void dhcprelease (packet, ms_nulltp)
 	char *s;
 	char msgbuf [1024]; /* XXX */
 
-	struct option_cache *auth_op;
+	check_authentication_option(packet, client_state, "DHCPRELEASE");
+	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops;
 	struct in_addr temp_giaddr;
@@ -937,7 +940,7 @@ void dhcprelease (packet, ms_nulltp)
 			log_info("Unauthorized DHCPRELEASE attempt\n");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
-	}
+	}*/
 	
 	/* DHCPRELEASE must not specify address in requested-address
            option, but old protocol specs weren't explicit about this,
@@ -1066,7 +1069,8 @@ void dhcpdecline (packet, ms_nulltp)
 	struct option_cache *oc;
 	struct data_string data;
 
-	struct option_cache *auth_op;
+	check_authentication_option(packet, client_state, "DHCPDECLINE");
+	/*struct option_cache *auth_op;
 	struct data_string signature;
 	u_int8_t temp_hops;
 	struct in_addr temp_giaddr;
@@ -1117,7 +1121,7 @@ void dhcpdecline (packet, ms_nulltp)
 			log_info("Unauthorized DHCPDECLINE attempt\n");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
-	}
+	}*/
 	
 	/* DHCPDECLINE must specify address. */
 	if (!(oc = lookup_option (&dhcp_universe, packet -> options,
