@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.4 2003/07/01 23:23:32 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.5 2003/07/02 00:07:38 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -1688,7 +1688,8 @@ int option_space_encapsulate (result, packet, lease, client_state,
 			      (const char *)name -> data, name -> len, MDL);
 	if (!u)
 		return 0;
-
+	
+	log_error("Encapsulating option space %s.", name-> data);
 	if (u -> encapsulate)
 		return (*u -> encapsulate) (result, packet, lease,
 					    client_state,
@@ -1928,7 +1929,7 @@ int auth_option_space_encapsulate (result, packet, lease, client_state,
 	static struct option_cache *no_auth;
 	struct data_string ds;
 	struct option_chain_head *head;
-	printf("Encapsulating authentication options\n");
+	log_error("Encapsulating authentication options\n");
 	if (universe -> index >= cfg_options -> universe_count)
 		return 0;
 	head = ((struct option_chain_head *)
