@@ -54,6 +54,7 @@ void putLong (unsigned char *, int32_t);
 void putUShort (unsigned char *, u_int32_t);
 void putShort (unsigned char *, int32_t);
 void putUChar (unsigned char *, u_int32_t);
+void putUInt (unsigned char *, u_int32_t);
 int converted_length (const unsigned char *, unsigned int, unsigned int);
 int binary_to_ascii (unsigned char *, const unsigned char *,
 		     unsigned int, unsigned int);
