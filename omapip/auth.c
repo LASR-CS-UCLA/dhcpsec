@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: auth.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright 1998-2000 The Internet Software Consortium.";
+"$Id: auth.c,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $ Copyright 1998-2000 The Internet Software Consortium.";
 #endif
 
 #include <omapip/omapip_p.h>

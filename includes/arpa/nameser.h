@@ -49,7 +49,7 @@
  */
 
 /*
- *	$Id: nameser.h,v 1.1 2003/06/25 23:50:54 kfe Exp $
+ *	$Id: nameser.h,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $
  */
 
 #ifndef _ARPA_NAMESER_H_

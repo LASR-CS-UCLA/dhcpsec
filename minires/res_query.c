@@ -70,7 +70,7 @@
 
 #if defined(LIBC_SCCS) && !defined(lint)
 static const char sccsid[] = "@(#)res_query.c	8.1 (Berkeley) 6/4/93";
-static const char rcsid[] = "$Id: res_query.c,v 1.1 2003/06/25 23:50:54 kfe Exp $";
+static const char rcsid[] = "$Id: res_query.c,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $";
 #endif /* LIBC_SCCS and not lint */
 
 #include <sys/types.h>

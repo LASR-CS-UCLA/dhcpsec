@@ -16,7 +16,7 @@
  */
 
 /*
- *	$Id: res_update.h,v 1.1 2003/06/25 23:50:54 kfe Exp $
+ *	$Id: res_update.h,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $
  */
 
 #ifndef __RES_UPDATE_H

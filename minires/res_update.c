@@ -1,5 +1,5 @@
 #if !defined(lint) && !defined(SABER)
-static const char rcsid[] = "$Id: res_update.c,v 1.1 2003/06/25 23:50:54 kfe Exp $";
+static const char rcsid[] = "$Id: res_update.c,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $";
 #endif /* not lint */
 
 /*

@@ -1,4 +1,4 @@
-static const char rcsid[] = "$Header: /home/vramaiitkgp/lever_backup/h/ficus-cvsroot/dhcpsec/dst/dst_support.c,v 1.1 2003/06/25 23:50:54 kfe Exp $";
+static const char rcsid[] = "$Header: /home/vramaiitkgp/lever_backup/h/ficus-cvsroot/dhcpsec/dst/dst_support.c,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $";
 
 
 /*

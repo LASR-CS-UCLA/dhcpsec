@@ -16,7 +16,7 @@
  */
 
 #ifndef lint
-static const char rcsid[] = "$Id: ns_verify.c,v 1.1 2003/06/25 23:50:54 kfe Exp $";
+static const char rcsid[] = "$Id: ns_verify.c,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $";
 #endif
 
 #define time(x)		trace_mr_time (x)

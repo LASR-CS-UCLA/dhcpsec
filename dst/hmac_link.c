@@ -1,6 +1,6 @@
 #ifdef HMAC_MD5
 #ifndef LINT
-static const char rcsid[] = "$Header: /home/vramaiitkgp/lever_backup/h/ficus-cvsroot/dhcpsec/dst/hmac_link.c,v 1.1 2003/06/25 23:50:54 kfe Exp $";
+static const char rcsid[] = "$Header: /home/vramaiitkgp/lever_backup/h/ficus-cvsroot/dhcpsec/dst/hmac_link.c,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $";
 #endif
 /*
  * Portions Copyright (c) 1995-1998 by Trusted Information Systems, Inc.
