@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.2 2003/07/03 01:22:56 kfe Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1821,24 +1821,25 @@ void make_client_options (client, lease, type, sid, rip, prl, op)
 	if (prl) {
 		/* Figure out how many parameters were requested. */
 		for (i = 0; prl [i]; i++)
-			;
+		  log_error("Requested option universe %d", prl[i]);
 		if (!buffer_allocate (&bp, i, MDL))
 			log_error ("can't make parameter list buffer.");
 		else {
 			for (i = 0; prl [i]; i++)
-				bp -> data [i] = prl [i];
+			  bp -> data [i] = prl [i];
 			if (!(make_const_option_cache
 			      (&oc, &bp, (u_int8_t *)0, i,
 			       &dhcp_options [DHO_DHCP_PARAMETER_REQUEST_LIST],
 			       MDL)))
 				log_error ("can't make option cache");
 			else {
-				save_option (&dhcp_universe, *op, oc);
-				option_cache_dereference (&oc, MDL);
+			  save_option (&dhcp_universe, *op, oc);
+			  option_cache_dereference (&oc, MDL);
+			  
 			}
 		}
 	}
-
+	
 	/* Run statements that need to be run on transmission. */
 	if (client -> config -> on_transmission)
 		execute_statements_in_scope

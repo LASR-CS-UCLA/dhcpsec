@@ -41,9 +41,10 @@
  * ``http://www.nominum.com''.
  */
 
+
 #ifndef lint
 static char copyright[] =
-"$Id: execute.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1998-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: execute.c,v 1.2 2003/07/03 01:22:56 kfe Exp $ Copyright (c) 1998-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"

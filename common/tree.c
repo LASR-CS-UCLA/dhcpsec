@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: tree.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: tree.c,v 1.2 2003/07/03 01:22:56 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -107,6 +107,7 @@ int make_const_option_cache (oc, buffer, data, len, option, file, line)
 	if (data)
 		memcpy (&bp -> data [0], data, len);
 	(*oc) -> option = option;
+
 	return 1;
 }
 

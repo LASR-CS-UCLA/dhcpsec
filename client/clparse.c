@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: clparse.c,v 1.2 2003/07/01 23:52:53 kfe Exp $ Copyright (c) 1996-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: clparse.c,v 1.3 2003/07/03 01:22:56 kfe Exp $ Copyright (c) 1996-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -634,6 +634,7 @@ void parse_option_list (cfile, list)
 			return;
 		}
 		for (i = 0; i < 256; i++) {
+
 			if (!strcasecmp (dhcp_options [i].name, val))
 				break;
 		}

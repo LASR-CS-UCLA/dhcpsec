@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.5 2003/07/02 00:07:38 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.6 2003/07/03 01:22:56 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -287,7 +287,6 @@ int fqdn_universe_decode (struct option_state *options,
 {
 	char *name;
 	struct buffer *bp = (struct buffer *)0;
-
 	/* FQDN options have to be at least four bytes long. */
 	if (length < 3)
 		return 0;
@@ -536,7 +535,8 @@ int cons_options (inpacket, outpacket, lease, client_state,
 	priority_list [priority_len++] = DHO_DHCP_MESSAGE;
 	priority_list [priority_len++] = DHO_DHCP_REQUESTED_ADDRESS;
 	priority_list [priority_len++] = DHO_FQDN;
-	//priority_list [priority_len++] = DHO_AUTHENTICATE; 
+	priority_list [priority_len++] = DHO_AUTHENTICATE; 
+
 	
 	if (prl && prl -> len > 0) {
 		if ((op = lookup_option (&dhcp_universe, cfg_options,
@@ -611,7 +611,9 @@ int cons_options (inpacket, outpacket, lease, client_state,
 		   were set and see if there are encapsulations for
 		   them; if there are, put the encapsulation options
 		   on the priority list as well. */
+		log_error("cons_options: universe_count is %d",cfg_options->universe_count);
 		for (i = 0; i < cfg_options -> universe_count; i++) {
+		  log_error("cons_options: universe is %s",universes [i]->name);
 		    if (cfg_options -> universes [i] &&
 			universes [i] -> enc_opt &&
 			priority_len < PRIORITY_COUNT &&
@@ -796,8 +798,9 @@ int store_options (buffer, buflen, packet, lease, client_state,
 	    else
 		    u = &dhcp_universe;
 
+	    log_error("Looking for option %d", code);
 	    oc = lookup_option (u, cfg_options, code);
-
+	    
 	    /* It's an encapsulation, try to find the universe
 	       to be encapsulated first, except that if it's a straight
 	       encapsulation and the user has provided a value for the
@@ -837,19 +840,20 @@ int store_options (buffer, buflen, packet, lease, client_state,
 			name.data = (unsigned char *)s;
 			name.len = t - s;
 		    }
-			
+		    log_error("Found universe %s", name.data);
 		    /* If we found a universe, and there are options configured
 		       for that universe, try to encapsulate it. */
 		    if (name.len) {
-			have_encapsulation =
-				(option_space_encapsulate
-				 (&encapsulation, packet, lease, client_state,
-				  in_options, cfg_options, scope, &name));
-			data_string_forget (&name, MDL);
+		      log_error("%s has configured options.",name.data);
+		      have_encapsulation =
+			(option_space_encapsulate
+			 (&encapsulation, packet, lease, client_state,
+			  in_options, cfg_options, scope, &name));
+		      data_string_forget (&name, MDL);
 		    }
 		}
 	    }
-
+	    
 	    /* In order to avoid memory leaks, we have to get to here
 	       with any option cache that we allocated in tmp not being
 	       referenced by tmp, and whatever option cache is referenced
@@ -1634,10 +1638,10 @@ int store_option (result, universe, packet, lease, client_state,
 	struct option_cache *oc;
 {
 	struct data_string d1, d2;
-
+	
 	memset (&d1, 0, sizeof d1);
 	memset (&d2, 0, sizeof d2);
-
+	log_error("store_option: called on universe %s", universe->name);
 	if (evaluate_option_cache (&d2, packet, lease, client_state,
 				   in_options, cfg_options, scope, oc, MDL)) {
 		if (!buffer_allocate (&d1.buffer,
@@ -1682,7 +1686,7 @@ int option_space_encapsulate (result, packet, lease, client_state,
 	struct data_string *name;
 {
 	struct universe *u;
-
+	log_error("Atempting to find option space %s.", name-> data);
 	u = (struct universe *)0;
 	universe_hash_lookup (&u, universe_hash,
 			      (const char *)name -> data, name -> len, MDL);
