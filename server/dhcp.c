@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.2 2003/07/18 21:43:13 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.3 2003/07/26 03:05:28 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -395,6 +395,88 @@ void dhcpdiscover (packet, ms_nulltp)
 		lease_dereference (&lease, MDL);
 }
 
+void make_client_options (client, lease, type, sid, rip, prl, op)
+	struct client_state *client;
+	struct client_lease *lease;
+	u_int8_t *type;
+	struct option_cache *sid;
+	struct iaddr *rip;
+	u_int32_t *prl;
+	struct option_state **op;
+{
+	unsigned i;
+	struct option_cache *oc;
+	struct buffer *bp = (struct buffer *)0;
+
+	/* If there are any leftover options, get rid of them. */
+	if (*op)
+		option_state_dereference (op, MDL);
+
+	/* Allocate space for options. */
+	option_state_allocate (op, MDL);
+
+	/* Send the server identifier if provided. */
+	if (sid)
+		save_option (&dhcp_universe, *op, sid);
+
+	oc = (struct option_cache *)0;
+
+	/* Send the requested address if provided. */
+	if (rip) {
+		client -> requested_address = *rip;
+		if (!(make_const_option_cache
+		      (&oc, (struct buffer **)0, rip -> iabuf, rip -> len,
+		       &dhcp_options [DHO_DHCP_REQUESTED_ADDRESS], MDL)))
+			log_error ("can't make requested address cache.");
+		else {
+			save_option (&dhcp_universe, *op, oc);
+			option_cache_dereference (&oc, MDL);
+		}
+	} else {
+		client -> requested_address.len = 0;
+	}
+
+	if (!(make_const_option_cache
+	      (&oc, (struct buffer **)0,
+	       type, 1, &dhcp_options [DHO_DHCP_MESSAGE_TYPE], MDL)))
+		log_error ("can't make message type.");
+	else {
+		save_option (&dhcp_universe, *op, oc);
+		option_cache_dereference (&oc, MDL);
+	}
+
+	if (prl) {
+		/* Figure out how many parameters were requested. */
+		for (i = 0; prl [i]; i++)
+		if (!buffer_allocate (&bp, i, MDL))
+			log_error ("can't make parameter list buffer.");
+		else {
+			for (i = 0; prl [i]; i++)
+			  bp -> data [i] = prl [i];
+			if (!(make_const_option_cache
+			      (&oc, &bp, (u_int8_t *)0, i,
+			       &dhcp_options [DHO_DHCP_PARAMETER_REQUEST_LIST],
+			       MDL)))
+				log_error ("can't make option cache");
+			else {
+			  save_option (&dhcp_universe, *op, oc);
+			  option_cache_dereference (&oc, MDL);
+			  
+			}
+		}
+	}
+	
+	/* Run statements that need to be run on transmission. */
+	if (client -> config -> on_transmission)
+		execute_statements_in_scope
+			((struct binding_value **)0,
+			 (struct packet *)0, (struct lease *)0, client,
+			 (lease ? lease -> options : (struct option_state *)0),
+			 *op, &global_scope,
+			 client -> config -> on_transmission,
+			 (struct group *)0);
+}
+
 void dhcprequest (packet, ms_nulltp, ip_lease)
 	struct packet *packet;
 	int ms_nulltp;
@@ -419,19 +501,39 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 
 	struct option_cache *auth_op;
 	struct data_string signature;
-	u_int8_t algo;
-	
+	u_int8_t temp_hops;
+	struct in_addr temp_giaddr;
+	int retval;
+
 	auth_op = lookup_option (&auth_universe, packet -> options, 
-				AUTH_ALGORITHM);
+				AUTH_AUTH_INFO);
 	memset (&signature, 0, sizeof signature);
-	evaluate_option_cache (&signature, packet, (struct lease *)0,
+	if(auth_op)
+	{
+		evaluate_option_cache (&signature, packet, (struct lease *)0,
 				   (struct client_state *)0,
 				   packet -> options, (struct option_state *)0,
 				   &global_scope, auth_op, MDL);
-	memcpy(&algo, signature.data, 1);
-	log_info("Testing: Algorithm value is = %d\n",algo);
-	// Check the signature in 'signature'
-	
+		temp_hops = (packet->raw)->hops;
+		temp_giaddr = (packet->raw)->giaddr;
+		(packet->raw)->hops = 0;
+		((packet->raw)->giaddr).s_addr = 0;
+		if(signature.len > 255-36)
+		{
+			memset(((packet->raw)->options)+auth_option_mark+42, 0, 255-36);
+			memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-36));
+		}
+		else
+			memset(((packet->raw)->options)+auth_option_mark+42, 0, signature.len);
+		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, shared_key);
+		if(retval == 1)
+			log_info("DHCPREQUEST authenticated\n");
+		else
+			log_info("Unauthorized DHCP Request attempt\n");
+		(packet->raw)->hops = temp_hops;
+		(packet->raw)->giaddr = temp_giaddr;
+	}
+
 	oc = lookup_option (&dhcp_universe, packet -> options,
 			    DHO_DHCP_REQUESTED_ADDRESS);
 	memset (&data, 0, sizeof data);

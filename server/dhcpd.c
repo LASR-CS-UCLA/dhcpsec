@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhcpd.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright 1995-2003 Internet Software Consortium.";
+"$Id: dhcpd.c,v 1.2 2003/07/26 03:05:29 vrama Exp $ Copyright 1995-2003 Internet Software Consortium.";
 #endif
 
   static char copyright[] =
@@ -237,6 +237,22 @@ int main (argc, argv, envp)
 	char *traceoutfile = (char *)0;
 #endif
 
+	// Reading in public key (for only one client) from config file
+	unsigned char *keyp,*point;
+	FILE *fp = fopen("/etc/dhclient/dhcp.key.public.size","r");
+	long shared_key_size;
+	fscanf(fp,"%d",&shared_key_size);
+	fclose(fp);
+	fp = fopen("/etc/dhclient/dhcp.key.public","r");
+	keyp = OPENSSL_malloc(shared_key_size);
+	for(i=0;i<shared_key_size;i++)
+		fscanf(fp,"%c",keyp+i);
+	*(keyp+i) = '\0';
+	fclose(fp);
+	point = keyp;
+	shared_key = (RSA *)d2i_RSAPublicKey(NULL,&point,shared_key_size);
+	auth_option_mark = 0;
+	
 	/* Make sure we have stdin, stdout and stderr. */
 	status = open ("/dev/null", O_RDWR);
 	if (status == 0)
