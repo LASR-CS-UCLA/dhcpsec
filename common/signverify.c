@@ -1,6 +1,4 @@
-#include <openssl/rsa.h>
-#include <openssl/sha.h>
-#include <openssl/objects.h>
+#include "dhcpd.h"
 
 RSA *gen_rsa_keys(long size)
 {
@@ -18,10 +16,13 @@ int sign_bytes(char *bytes, unsigned char *dest, int numbytes, RSA *shared_key)
 	unsigned char *temp;
 	unsigned char *key;
 	unsigned char *kdig;
-	RSA *rsa = gen_rsa_keys(1024);
-	
+	RSA *rsa = gen_rsa_keys(LOCAL_KEY_BITS);
+
 	temp = (unsigned char *)malloc(RSA_size(rsa));
-	ret = RSA_sign(NID_sha1,bytes,numbytes,temp,&slen,rsa);
+	kdig = OPENSSL_malloc(SHA_DIGEST_LENGTH);
+	kdig = SHA1(key,numbytes,kdig);
+	ret = RSA_sign(NID_sha1,kdig,SHA_DIGEST_LENGTH,temp,&slen,rsa);
+	free(kdig);
 	if(ret == 0)
 		return -1;
 	size = i2d_RSAPublicKey(rsa,NULL);

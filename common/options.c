@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.9 2003/07/17 21:58:52 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.10 2003/07/18 21:49:29 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -1686,7 +1686,7 @@ int option_space_encapsulate (result, packet, lease, client_state,
 	if (!u)
 		return 0;
 	
-	log_error("Encapsulating option space %s.", name-> data);
+	//log_error("Encapsulating option space %s.", name-> data);
 	if (u -> encapsulate)
 		return (*u -> encapsulate) (result, packet, lease,
 					    client_state,
@@ -1926,7 +1926,7 @@ int auth_option_space_encapsulate (result, packet, lease, client_state,
 	static struct option_cache *no_auth;
 	struct data_string ds;
 	struct option_chain_head *head;
-	log_error("Encapsulating authentication options\n");
+	//log_error("Encapsulating authentication options\n");
 	if (universe -> index >= cfg_options -> universe_count)
 		return 0;
 	head = ((struct option_chain_head *)
@@ -1943,7 +1943,7 @@ int auth_option_space_encapsulate (result, packet, lease, client_state,
 	status = 0;
 	for (ocp = head -> first; ocp; ocp = ocp -> cdr) {
 		struct option_cache *oc = (struct option_cache *)(ocp -> car);
-		log_error("found an authentication option");
+		//log_error("found an authentication option");
 		
 		if (store_option (result, universe, packet,
 				  lease, client_state, in_options,
