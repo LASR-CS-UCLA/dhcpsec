@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.18 2003/08/01 00:33:00 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.19 2003/08/02 00:56:00 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -781,9 +781,9 @@ void dhcpack (packet)
 		else
 			retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
 		if(retval == 1)
-			log_info("DHCPACK authenticated\n");
+			log_info("DHCPACK authenticated");
 		else
-			log_info("Unauthorized DHCPACK attempt\n");
+			log_info("Unauthorized DHCPACK attempt");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
 	}
@@ -822,7 +822,7 @@ void dhcpack (packet)
 		log_info ("packet_to_lease failed.");
 		return;
 	}
-
+	
 	client -> new = lease;
 
 	/* Stop resending DHCPREQUEST. */
@@ -1200,9 +1200,9 @@ void dhcpoffer (packet)
 		}
 		retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		if(retval == 1)
-			log_info("DHCPOFFER authenticated\n");
+			log_info("DHCPOFFER authenticated");
 		else
-			log_info("Unauthorized DHCPOFFER attempt\n");
+			log_info("Unauthorized DHCPOFFER attempt");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
 	}
@@ -1481,9 +1481,9 @@ void dhcpnak (packet)
 		else
 			retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
 		if(retval == 1)
-			log_info("DHCPNAK authenticated\n");
+			log_info("DHCPNAK authenticated");
 		else
-			log_info("Unauthorized DHCPNAK attempt\n");
+			log_info("Unauthorized DHCPNAK attempt");
 		(packet->raw)->hops = temp_hops;
 		(packet->raw)->giaddr = temp_giaddr;
 	}
@@ -3239,12 +3239,13 @@ int script_go (client)
 void client_envadd (struct client_state *client,
 		    const char *prefix, const char *name, const char *fmt, ...)
 {
-	char spbuf [1024];
+	//char spbuf [1024];
+	char spbuf [2048];
 	char *s;
 	unsigned len, i;
 	struct string_list *val;
 	va_list list;
-
+	
 	va_start (list, fmt);
 	len = vsnprintf (spbuf, sizeof spbuf, fmt, list);
 	va_end (list);
