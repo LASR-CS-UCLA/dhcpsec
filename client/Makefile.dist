@@ -15,7 +15,7 @@
 #
 # Support and other services are available for ISC products - see
 # http://www.isc.org for more information.
-#
+# 
 
 CATMANPAGES = dhclient.cat8 dhclient.conf.cat5 dhclient-script.cat8 \
 	      dhclient.leases.cat5

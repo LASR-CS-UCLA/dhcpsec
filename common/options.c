@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.8 2003/07/14 19:48:56 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.9 2003/07/17 21:58:52 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -2308,7 +2308,7 @@ void createandsetoption (universe, optionspace, optioncode, optionval, optionsta
   struct option_cache *optioncache = (struct option_cache *) 0;
 
   // optioncache = lookup_option(universe, *optionstate, optioncode);
-
+  
   if(!make_const_option_cache(&optioncache, (struct buffer **)0, optionval, strlen(optionval), &optionspace[optioncode], MDL)) 
     log_error("can't make requested option");
   else {
