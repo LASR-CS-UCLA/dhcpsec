@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.12 2003/07/31 21:54:59 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.13 2003/07/31 22:09:23 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -289,8 +289,6 @@ void dhcpdiscover (packet, ms_nulltp)
 		mark = auth_option_mark + 6;
 		while(remlen > 0)
 		{
-		//if(signature.len > 255-11)
-		//{
 			if(count == 0)
 			{
 				if(remlen > 255-11)
@@ -302,7 +300,6 @@ void dhcpdiscover (packet, ms_nulltp)
 			}
 			else
 			{
-			//memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-11));
 				if(remlen > 255)
 					memset(((packet->raw)->options)+mark, 0, 255);
 				else
@@ -312,8 +309,6 @@ void dhcpdiscover (packet, ms_nulltp)
 			}
 			count = 1;
 		}
-		//else
-		//	memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
 		retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		if(retval == 1)
 			log_info("DHCDISCOVER authenticated\n");
@@ -561,7 +556,7 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 	struct data_string signature;
 	u_int8_t temp_hops, sig_flag;
 	struct in_addr temp_giaddr;
-	int retval;
+	int retval, remlen, count, mark;
 
 	auth_op = lookup_option (&auth_universe, packet -> options, 
 				AUTH_AUTH_INFO);
@@ -577,13 +572,31 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 		(packet->raw)->hops = 0;
 		((packet->raw)->giaddr).s_addr = 0;
 		memcpy(&sig_flag, signature.data, 1);
-		if(signature.len > 255-11)
+		remlen = signature.len;
+		count = 0;
+		mark = auth_option_mark + 6;
+		while(remlen > 0)
 		{
-			memset(((packet->raw)->options)+auth_option_mark+17, 0, 255-11);
-			memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-11));
+			if(count == 0)
+			{
+				if(remlen > 255-11)
+					memset(((packet->raw)->options)+mark+11, 0, 255-11);
+				else
+					memset(((packet->raw)->options)+mark+11, 0, remlen);
+				remlen = remlen - (255 - 11);
+				mark = mark + 257;
+			}
+			else
+			{
+				if(remlen > 255)
+					memset(((packet->raw)->options)+mark, 0, 255);
+				else
+					memset(((packet->raw)->options)+mark, 0, remlen);
+				remlen = remlen - 255;
+				mark = mark + 257;
+			}
+			count = 1;
 		}
-		else
-			memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
 		if(sig_flag)
 			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		else
@@ -865,7 +878,7 @@ void dhcprelease (packet, ms_nulltp)
 	struct data_string signature;
 	u_int8_t temp_hops;
 	struct in_addr temp_giaddr;
-	int retval;
+	int retval, remlen, count, mark;
 
 	auth_op = lookup_option (&auth_universe, packet -> options, 
 				AUTH_AUTH_INFO);
@@ -880,13 +893,31 @@ void dhcprelease (packet, ms_nulltp)
 		temp_giaddr = (packet->raw)->giaddr;
 		(packet->raw)->hops = 0;
 		((packet->raw)->giaddr).s_addr = 0;
-		if(signature.len > 255-11)
+		remlen = signature.len;
+		count = 0;
+		mark = auth_option_mark + 6;
+		while(remlen > 0)
 		{
-			memset(((packet->raw)->options)+auth_option_mark+17, 0, 255-11);
-			memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-11));
+			if(count == 0)
+			{
+				if(remlen > 255-11)
+					memset(((packet->raw)->options)+mark+11, 0, 255-11);
+				else
+					memset(((packet->raw)->options)+mark+11, 0, remlen);
+				remlen = remlen - (255 - 11);
+				mark = mark + 257;
+			}
+			else
+			{
+				if(remlen > 255)
+					memset(((packet->raw)->options)+mark, 0, 255);
+				else
+					memset(((packet->raw)->options)+mark, 0, remlen);
+				remlen = remlen - 255;
+				mark = mark + 257;
+			}
+			count = 1;
 		}
-		else
-			memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
 		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
 		if(retval == 1)
 			log_info("DHCPRELEASE authenticated\n");
@@ -1027,7 +1058,7 @@ void dhcpdecline (packet, ms_nulltp)
 	struct data_string signature;
 	u_int8_t temp_hops;
 	struct in_addr temp_giaddr;
-	int retval;
+	int retval, remlen, count, mark;
 
 	auth_op = lookup_option (&auth_universe, packet -> options, 
 				AUTH_AUTH_INFO);
@@ -1042,13 +1073,31 @@ void dhcpdecline (packet, ms_nulltp)
 		temp_giaddr = (packet->raw)->giaddr;
 		(packet->raw)->hops = 0;
 		((packet->raw)->giaddr).s_addr = 0;
-		if(signature.len > 255-11)
+		remlen = signature.len;
+		count = 0;
+		mark = auth_option_mark + 6;
+		while(remlen > 0)
 		{
-			memset(((packet->raw)->options)+auth_option_mark+17, 0, 255-11);
-			memset(((packet->raw)->options)+auth_option_mark+263, 0, signature.len - (255-11));
+			if(count == 0)
+			{
+				if(remlen > 255-11)
+					memset(((packet->raw)->options)+mark+11, 0, 255-11);
+				else
+					memset(((packet->raw)->options)+mark+11, 0, remlen);
+				remlen = remlen - (255 - 11);
+				mark = mark + 257;
+			}
+			else
+			{
+				if(remlen > 255)
+					memset(((packet->raw)->options)+mark, 0, 255);
+				else
+					memset(((packet->raw)->options)+mark, 0, remlen);
+				remlen = remlen - 255;
+				mark = mark + 257;
+			}
+			count = 1;
 		}
-		else
-			memset(((packet->raw)->options)+auth_option_mark+17, 0, signature.len);
 		retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
 		if(retval == 1)
 			log_info("DHCPDECLINE authenticated\n");
