@@ -1918,6 +1918,8 @@ int script_go PROTO ((struct client_state *));
 void client_envadd (struct client_state *,
 		    const char *, const char *, const char *, ...)
 	__attribute__((__format__(__printf__,4,5)));
+void client_byte_array_envadd (struct client_state *,
+		    const char *, const char *, const char *, int);
 
 struct client_lease *packet_to_lease (struct packet *, struct client_state *);
 void go_daemon PROTO ((void));

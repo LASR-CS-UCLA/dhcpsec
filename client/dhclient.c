@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.20 2003/09/03 23:30:46 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.21 2003/09/03 23:34:24 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -3243,8 +3243,7 @@ int script_go (client)
 void client_envadd (struct client_state *client,
 		    const char *prefix, const char *name, const char *fmt, ...)
 {
-	//char spbuf [1024];
-	char spbuf [2048];
+	char spbuf [1024];
 	char *s;
 	unsigned len, i;
 	struct string_list *val;
