@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.16 2003/09/05 21:28:48 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.17 2003/09/05 22:34:35 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -2598,7 +2598,8 @@ void check_authentication_option(struct packet *packet, int *cl_state, char *mes
 		temp_giaddr = (packet->raw)->giaddr;
 		(packet->raw)->hops = 0;
 		((packet->raw)->giaddr).s_addr = 0;
-		memcpy(&sig_flag, signature.data, 1);
+		if(!strcmp(message,"DHCPREQUEST") || !strcmp(message,"DHCPACK") || !strcmp(message,"DHCPNAK"))
+			memcpy(&sig_flag, signature.data, 1);
 		remlen = signature.len;
 		count = 0;
 		mark = auth_option_mark + 6;
@@ -2624,17 +2625,27 @@ void check_authentication_option(struct packet *packet, int *cl_state, char *mes
 			}
 			count = 1;
 		}
-		if(!strcmp(message,"DHCPREQUEST"))
+		if(!strcmp(message,"DHCPREQUEST") || !strcmp(message,"DHCPACK") || !strcmp(message,"DHCPNAK"))
 		{
 			if(sig_flag)
 				*cl_state = 0;
 			else
 				*cl_state = 1;
 		}
-		if((sig_flag && (!strcmp(message,"DHCPREQUEST") || !strcmp(message,"DHCPACK") || !strcmp(message,"DHCPNAK"))) || !strcmp(message,"DHCPRELEASE") || !strcmp(message,"DHCPDECLINE"))
+		if(!strcmp(message,"DHCPRELEASE") || !strcmp(message,"DHCPDECLINE"))
 			retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
 		else
-			retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
+		{
+			if(!strcmp(message,"DHCPREQUEST") || !strcmp(message,"DHCPACK") || !strcmp(message,"DHCPNAK"))
+			{
+				if(sig_flag)
+					retval = verify_bytes_certify(packet->raw, packet->packet_length, signature.data, shared_key);
+				else
+					retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
+			}
+			else
+				retval = verify_bytes(packet->raw, packet->packet_length, signature.data, cached_key);
+		}
 		if(retval == 1)
 			log_info(strcat(message," authenticated\n"));
 		else
