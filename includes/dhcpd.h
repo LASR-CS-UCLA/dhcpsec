@@ -1136,7 +1136,7 @@ void do_packet PROTO ((struct interface_info *,
 		       struct dhcp_packet *, unsigned,
 		       unsigned int, struct iaddr, struct hardware *));
 
-void createandsetoption(struct universe *, struct option *, int, unsigned char *, struct option_state **);
+void createandsetoption(struct universe *, struct option *, int, unsigned char *, int, struct option_state **);
 /* dhcpd.c */
 extern TIME cur_time;
 

@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.7 2003/07/21 00:30:43 vrama Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.8 2003/07/22 23:00:36 kfe Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1853,9 +1853,9 @@ void send_request (cpp)
 	free(tmpbuf);
 	(client->packet).hops = 0;
 	((client->packet).giaddr).s_addr  = 0;
-	tmpbuf = (unsigned char *)malloc(3*sizeof(int)+2*LOCAL_KEY_BITS+SHARED_KEY_BITS);
-	memset(tmpbuf,0,3*sizeof(int)+2*LOCAL_KEY_BITS+SHARED_KEY_BITS);
-	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 3*sizeof(int)+2*LOCAL_KEY_BITS+SHARED_KEY_BITS, &client->sent_options);
+	tmpbuf = (unsigned char *)dmalloc(3*sizeof(int)+3*(LOCAL_KEY_BITS/8)+(SHARED_KEY_BITS/8),MDL);
+	memset(tmpbuf,0,3*sizeof(int)+3*(LOCAL_KEY_BITS/8)+(SHARED_KEY_BITS/8));
+	createandsetoption(&auth_universe, auth_options, 5, tmpbuf, 3*sizeof(int)+3*(LOCAL_KEY_BITS/8)+(SHARED_KEY_BITS/8), &client->sent_options);
 
 	client -> packet_length =
 		cons_options ((struct packet *)0, &client -> packet,
@@ -1891,7 +1891,7 @@ void send_request (cpp)
 				      client -> config -> vendor_space_name);
 	
 	}
-	free(tmpbuf);
+	dfree(tmpbuf,MDL);
 	
 	/* End of signing code */
 	
