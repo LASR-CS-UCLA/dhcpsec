@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhcpd.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright 1995-2003 Internet Software Consortium.";
+"$Id: dhcpd.c,v 1.1.1.1 2003/06/25 23:50:54 kfe Exp $ Copyright 1995-2003 Internet Software Consortium.";
 #endif
 
   static char copyright[] =
