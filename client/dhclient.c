@@ -41,7 +41,7 @@
 
 #ifndef lint
 static char ocopyright[] =
-"$Id: dhclient.c,v 1.2 2003/07/03 01:22:56 kfe Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhclient.c,v 1.3 2003/07/03 01:36:17 kfe Exp $ Copyright (c) 1995-2002 Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1821,7 +1821,6 @@ void make_client_options (client, lease, type, sid, rip, prl, op)
 	if (prl) {
 		/* Figure out how many parameters were requested. */
 		for (i = 0; prl [i]; i++)
-		  log_error("Requested option universe %d", prl[i]);
 		if (!buffer_allocate (&bp, i, MDL))
 			log_error ("can't make parameter list buffer.");
 		else {
