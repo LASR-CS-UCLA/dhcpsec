@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.2 2003/07/18 21:43:13 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -417,6 +417,21 @@ void dhcprequest (packet, ms_nulltp, ip_lease)
 	int have_server_identifier = 0;
 	int have_requested_addr = 0;
 
+	struct option_cache *auth_op;
+	struct data_string signature;
+	u_int8_t algo;
+	
+	auth_op = lookup_option (&auth_universe, packet -> options, 
+				AUTH_ALGORITHM);
+	memset (&signature, 0, sizeof signature);
+	evaluate_option_cache (&signature, packet, (struct lease *)0,
+				   (struct client_state *)0,
+				   packet -> options, (struct option_state *)0,
+				   &global_scope, auth_op, MDL);
+	memcpy(&algo, signature.data, 1);
+	log_info("Testing: Algorithm value is = %d\n",algo);
+	// Check the signature in 'signature'
+	
 	oc = lookup_option (&dhcp_universe, packet -> options,
 			    DHO_DHCP_REQUESTED_ADDRESS);
 	memset (&data, 0, sizeof data);
