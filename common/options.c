@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.13 2003/07/28 23:30:03 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.14 2003/07/29 00:55:11 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -274,49 +274,26 @@ int parse_auth_option_buffer (options, buffer, length, universe)
 	}
 	memcpy (bp -> data, buffer, length);
 	
-	/*for (offset = 0; buffer [offset] != DHO_END && offset < length; ) {
-		code = buffer [offset];
-		if (code == DHO_PAD) {
-			++offset;
-			continue;
-		}
-
-		if (offset + 5 > length) {
-			len = 65536;
-			goto bogus;
-		}
-
-		memcpy(&len,buffer + offset + 1,4);
-		if (offset + len + 5 > length) {
-		      bogus:
-			log_error ("parse_option_buffer: option %s (%d) %s.",
-				   dhcp_options [code].name, len,
-				   "larger than buffer");
-			buffer_dereference (&bp, MDL);
-			return 0;
-		}*/
-
 	save_option_buffer (universe, options, bp,
 	    &bp -> data [0], 1,
-	    universe -> options [1], 1);
+	    universe -> options [AUTH_PROTOCOL], 0);
 
 	save_option_buffer (universe, options, bp,
 	    &bp -> data [1], 1,
-	    universe -> options [2], 1);
+	    universe -> options [AUTH_ALGORITHM], 0);
 
 	save_option_buffer (universe, options, bp,
 	    &bp -> data [2], 1,
-	    universe -> options [3], 1);
+	    universe -> options [AUTH_REPLAY_DETECTION_METHOD], 0);
 
 	save_option_buffer (universe, options, bp,
 	    &bp -> data [3], 8,
-	    universe -> options [4], 1);
+	    universe -> options [AUTH_REPLAY_DETECTION], 0);
 
 	save_option_buffer (universe, options, bp,
 	    &bp -> data [11], length - 11,
-	    universe -> options [5], 1);
+	    universe -> options [AUTH_AUTH_INFO], 0);
 
-	//}
 	buffer_dereference (&bp, MDL);
 	return 1;
 }
