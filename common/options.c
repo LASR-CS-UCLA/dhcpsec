@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: options.c,v 1.24 2003/11/13 01:31:20 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: options.c,v 1.25 2004/05/06 00:33:00 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #define DHCP_OPTION_DATA
@@ -2441,7 +2441,6 @@ void createandsetoption (universe, optionspace, optioncode, optionval, optionlen
      struct option_state **optionstate;
 {
   struct option_cache *optioncache = (struct option_cache *) 0;
-
   if(optionlen == -1)
 	  optionlen = strlen(optionval);
   // optioncache = lookup_option(universe, *optionstate, optioncode);

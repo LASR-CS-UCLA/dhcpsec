@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: dhcp.c,v 1.18 2003/09/08 18:25:13 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: dhcp.c,v 1.19 2004/05/06 00:33:00 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -1307,7 +1307,6 @@ void dhcpinform (packet, ms_nulltp)
 			      0, nulltp, 0,
 			      prl.len ? &prl : (struct data_string *)0,
 			      (char *)0);
-	option_state_dereference (&options, MDL);
 	data_string_forget (&prl, MDL);
 
 	/* Make sure that the packet is at least as big as a BOOTP packet. */
@@ -1436,6 +1435,7 @@ void dhcpinform (packet, ms_nulltp)
 	
 	}
 	free(tmpbuf);
+	option_state_dereference (&options, MDL);
 	/* End of signing code */	
 	
 	send_packet ((fallback_interface
@@ -1572,7 +1572,6 @@ void nak_lease (packet, cip)
 			      (struct client_state *)0,
 			      0, packet -> options, options, &global_scope,
 			      0, 0, 0, (struct data_string *)0, (char *)0);
-	option_state_dereference (&options, MDL);
 
 /*	memset (&raw.ciaddr, 0, sizeof raw.ciaddr);*/
 	raw.siaddr = packet -> interface -> primary_address;
@@ -1715,6 +1714,7 @@ void nak_lease (packet, cip)
 
 	}
 	free(tmpbuf);
+	option_state_dereference (&options, MDL);
 	/* End of signing code */	
 	
 	/* If this was gatewayed, send it back to the gateway.
