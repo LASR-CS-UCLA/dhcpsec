@@ -43,7 +43,7 @@
 
 #ifndef lint
 static char copyright[] =
-"$Id: parse.c,v 1.1 2003/06/25 23:50:54 kfe Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
+"$Id: parse.c,v 1.2 2003/07/21 00:32:23 vrama Exp $ Copyright (c) 1995-2002 The Internet Software Consortium.  All rights reserved.\n";
 #endif /* not lint */
 
 #include "dhcpd.h"
@@ -4662,7 +4662,7 @@ int parse_option_decl (oc, cfile)
 				len = 2;
 				dp = buf;
 				goto alloc;
-
+ 
 			      case 'b':	/* Signed 8-bit integer. */
 			      case 'B':	/* Unsigned 8-bit integer. */
 				token = next_token (&val,

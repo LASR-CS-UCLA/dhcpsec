@@ -16,6 +16,7 @@ int sign_bytes(char *bytes, unsigned char *dest, int numbytes, RSA *shared_key)
 	unsigned char *temp;
 	unsigned char *key;
 	unsigned char *kdig;
+	char *p;
 	RSA *rsa = gen_rsa_keys(LOCAL_KEY_BITS);
 
 	temp = (unsigned char *)malloc(RSA_size(rsa));
@@ -41,6 +42,7 @@ int sign_bytes(char *bytes, unsigned char *dest, int numbytes, RSA *shared_key)
 		memcpy(dest+3*sizeof(int),temp,RSA_size(rsa));
 		memcpy(dest+3*sizeof(int)+RSA_size(rsa),key,size);
 
+		p = dest+sizeof(int);
 		free(temp);
 		temp = (unsigned char *)malloc(RSA_size(shared_key));
 		kdig = OPENSSL_malloc(SHA_DIGEST_LENGTH);
@@ -55,7 +57,7 @@ int sign_bytes(char *bytes, unsigned char *dest, int numbytes, RSA *shared_key)
 		return -1;
 }
 
-int verify_bytes(char *pbytes, int nbytes, RSA *shared_key)
+int verify_bytes(char *pbytes, int nbytes, char *val, RSA *shared_key)
 {
 	unsigned char *bytes,*sigm,*key,*sigk,*kdig;
 	int lsm,lk,lsk;
@@ -64,24 +66,27 @@ int verify_bytes(char *pbytes, int nbytes, RSA *shared_key)
 	
 	bytes = (unsigned char *)malloc(nbytes);
 	memcpy(bytes,pbytes,nbytes);
-	memcpy(&lsm,pbytes+nbytes,sizeof(int));
-	memcpy(&lk,pbytes+nbytes+sizeof(int),sizeof(int));
-	memcpy(&lsk,pbytes+nbytes+2*sizeof(int),sizeof(int));
+	memcpy(&lsm,val,sizeof(int));
+	memcpy(&lk,val+sizeof(int),sizeof(int));
+	memcpy(&lsk,val+2*sizeof(int),sizeof(int));
 
 	sigm = (unsigned char *)malloc(lsm);
 	key = (unsigned char *)malloc(lk);
 	sigk = (unsigned char *)malloc(lsk);
 
-	memcpy(sigm,pbytes+nbytes+3*sizeof(int),lsm);
-	memcpy(key,pbytes+nbytes+3*sizeof(int)+lsm,lk);
-	memcpy(sigk,pbytes+nbytes+3*sizeof(int)+lsm+lk,lsk);
+	memcpy(sigm,val+3*sizeof(int),lsm);
+	memcpy(key,val+3*sizeof(int)+lsm,lk);
+	memcpy(sigk,val+3*sizeof(int)+lsm+lk,lsk);
 
 	kdig = OPENSSL_malloc(SHA_DIGEST_LENGTH);
 	kdig = SHA1(key,lk,kdig);
 	ret = RSA_verify(NID_sha1,kdig,SHA_DIGEST_LENGTH,sigk,lsk,shared_key);
 	if(ret != 1)
 		return 0;
+	free(kdig);
+	kdig = OPENSSL_malloc(SHA_DIGEST_LENGTH);
+	kdig = SHA1(pbytes,nbytes,kdig);
 	rsa = d2i_RSAPublicKey(NULL,&key,lk);
-	ret = RSA_verify(NID_sha1,bytes,nbytes,sigm,lsm,rsa);
+	ret = RSA_verify(NID_sha1,kdig,SHA_DIGEST_LENGTH,sigm,lsm,rsa);
 	return ret;
 }
